@@ -192,7 +192,9 @@ const personSchema = {
       const place = (k: number, cx: number, bottom: number) => {
         const a = shown[k];
         if (!a) return;
-        a.style.left = `${cx}px`;
+        // WHY: labels are centred on their exhibit; on a phone the outer ones would hang off the edge.
+        const half = a.offsetWidth / 2, fw = a.parentElement?.clientWidth ?? 0;
+        a.style.left = `${fw > 2 * half ? Math.min(Math.max(cx, half), fw - half) : cx}px`;
         a.style.top = `${bottom}px`;
       };
       const mount2D = () => {
