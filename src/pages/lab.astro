@@ -1,49 +1,27 @@
 ---
-import V2Layout from '../layouts/V2Layout.astro';
+import Base from '../layouts/Base.astro';
 ---
 
-<V2Layout title="Lab | Parv Patodia" nav="lab" description="An interactive reverse-diffusion sampler. Play with the denoising schedule and watch a target emerge from noise.">
-  <main class="wrap page">
-    <header class="page-head reveal">
-      <p class="eyebrow">04 / lab</p>
-      <h1>Diffusion, by hand.</h1>
-      <p class="lead">A toy reverse-diffusion sampler, the same idea behind the hero and behind the driving planners I study: start from pure noise, then denoise toward a target. Pick a target, drag the steps, and sample.</p>
-    </header>
+<Base title="Lab | Parv Patodia" nav="lab" description="A toy reverse-diffusion sampler. Drag the denoising steps and watch a target emerge from noise.">
+  <main class="page">
+    <div class="col">
+      <h1 class="title">Diffusion, by hand.</h1>
+      <p class="lead soft" style="margin-top: 0.5rem;">The idea behind the driving planners I study: start from pure noise, then denoise toward a target. Pick a target, set the steps, and sample.</p>
 
-    <div class="lab reveal">
-      <div class="lab-stage">
+      <div class="lab-stage" style="margin-top: 1.6rem;">
         <canvas id="lab-canvas" aria-hidden="true"></canvas>
         <span class="lab-readout" id="lab-t" aria-hidden="true">t=1000</span>
       </div>
-      <div class="lab-controls">
-        <div class="lab-field">
-          <span class="lab-field-label">target</span>
-          <div class="lab-presets" role="group" aria-label="Sampler target">
-            <button class="lab-preset active" type="button" data-target="PP" aria-pressed="true">initials</button>
-            <button class="lab-preset" type="button" data-target="ball" aria-pressed="false">basketball</button>
-            <button class="lab-preset" type="button" data-target="car" aria-pressed="false">vehicle</button>
-          </div>
-        </div>
-        <div class="lab-field">
-          <label class="lab-field-label" for="lab-steps">denoising steps <span id="lab-steps-val">28</span></label>
-          <input type="range" id="lab-steps" min="6" max="60" value="28" step="1" />
-        </div>
-        <button class="btn btn-primary" id="lab-sample" type="button">sample &#8635;</button>
-        <p class="lab-note">Fewer steps resolve faster but rougher; more steps converge cleaner. That speed-versus-fidelity tradeoff is exactly what DDIM buys you over DDPM, which I implemented from scratch in <a href="https://github.com/parvpatodia/av-policy-lab" target="_blank" rel="noopener noreferrer">av-policy-lab</a>.</p>
+      <div class="controls">
+        <span class="meta">target</span>
+        <button type="button" data-target="PP" aria-pressed="true">initials</button>
+        <button type="button" data-target="ball" aria-pressed="false">basketball</button>
+        <button type="button" data-target="car" aria-pressed="false">vehicle</button>
+        <label class="meta" for="lab-steps">steps <span id="lab-steps-val">28</span></label>
+        <input type="range" id="lab-steps" min="6" max="60" value="28" step="1" />
+        <button type="button" id="lab-sample">sample &#8635;</button>
       </div>
+      <p class="caption" style="margin-top: 1.4rem;">Fewer steps resolve faster but rougher; more steps converge cleaner. That speed-for-fidelity trade is what DDIM buys over DDPM, both of which I wrote from scratch in <a href="/work/av-policy-lab">av-policy-lab</a>. No model runs here; it is a particle toy that mirrors the schedule.</p>
     </div>
-
-    <p class="reveal" style="margin-top: 3rem; color: var(--text-3); font-family: var(--font-mono); font-size: var(--fs-xs);">
-      No model runs here; it is a particle toy that mirrors the schedule. The real samplers live in the repo. <a href="/work" style="color: var(--accent);">See the work &rarr;</a>
-    </p>
-
-    <section class="reveal" style="margin-top: 5rem;">
-      <p class="eyebrow" style="margin-bottom: 0.9rem;">// drive &middot; perception + avoidance</p>
-      <h2 style="font-size: var(--fs-xl); letter-spacing: -0.03em; margin-bottom: 1rem;">Don't hit the cars.</h2>
-      <div class="game-wrap">
-        <canvas id="game-canvas" tabindex="0" role="application" aria-label="Drive, a lane-avoidance mini-game. Click or press space to start, then steer with the left and right arrow keys."></canvas>
-      </div>
-      <p class="lab-note">Steer with &larr; / &rarr; (or A / D, or tap a side). The amber boxes are detections; keep the ego clear of them. A toy nod to the closed-loop avoidance behind <a href="https://github.com/parvpatodia/av-policy-lab" target="_blank" rel="noopener noreferrer">av-policy-lab</a>.</p>
-    </section>
   </main>
-</V2Layout>
+</Base>

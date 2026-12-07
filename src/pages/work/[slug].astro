@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, type Project } from '../../data/projects';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({ params: { slug: p.slug }, props: { p, i } }));
+}
+const { p, i } = Astro.props as { p: Project; i: number };
+const prev = projects[(i - 1 + projects.length) % projects.length];
+const next = projects[(i + 1) % projects.length];
+---
+
+<Base title={`${p.name} | Parv Patodia`} description={p.line} nav="work" back={{ href: '/', label: 'back' }}>
+  <main class="page">
+    <article class="col">
+      <div class="head">
+        <h1 class="title">{p.name}</h1>
+        <span class="meta" style="align-self: center;">{p.category} &middot; {p.year}</span>
+      </div>
+      <p class="lead">{p.line}</p>
+
+      <figure>
+        <div class="frame"><canvas data-exhibit={p.exhibit} aria-hidden="true"></canvas></div>
+        <figcaption class="caption">{p.caption}</figcaption>
+      </figure>
+
+      <section style="margin-top: 2.5rem;">
+        {p.body.map((para) => <p class="soft" style="margin-bottom: 1.1rem;">{para}</p>)}
+      </section>
+
+      <section style="margin-top: 2.5rem;">
+        <h2 class="label">results</h2>
+        <ul class="facts">{p.results.map((r) => <li>{r}</li>)}</ul>
+      </section>
+
+      <section style="margin-top: 2.5rem;">
+        <h2 class="label">stack</h2>
+        <p class="soft">{p.stack}</p>
+      </section>
+
+      <p class="links">
+        {p.links.map((l) => <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} &#8599;</a>)}
+      </p>
+
+      <nav class="pager" aria-label="more projects">
+        <a href={`/work/${prev.slug}`}>&larr; {prev.short}</a>
+        <a href="/">back home</a>
+        <a href={`/work/${next.slug}`}>{next.short} &rarr;</a>
+      </nav>
+    </article>
+  </main>
+</Base>

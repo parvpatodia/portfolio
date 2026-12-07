@@ -1,79 +1,49 @@
-# Portfolio High-Impact SPEC
+# SPEC: portfolio v3, "the field"
 
-> Goal: a recruiter or hiring engineer who lands here for 30 seconds immediately gets
-> that Parv does serious AI/ML/robotics work, and can act (resume, GitHub, contact).
-> Context: FALL 2026 co-op/internship hunt, start ~early August 2026. BUILD mode.
-> Design was recently polished. Do NOT redesign. Fix substance and high-impact gaps.
+Date: 2026-12-06. Mode: BUILD. Branch: `feat/field-redesign`.
 
-Audited 2026-06-15 against the live site (parvpatodia.vercel.app) and verified every
-project against the real GitHub repos via `gh repo list`. No fabrication: project copy
-is sourced from the actual repo descriptions.
+## Goal
+Rebuild parvpatodia.vercel.app on the ideas behind chris.vg (reference: chris.vg and chris.vg/lelamp),
+translated to Parv's work, and refresh all content from primary sources (repos, phi org, newest
+resumes, LinkedIn if Parv signs in).
 
-## Top 5 improvements (ranked by recruiter impact, each commit build-gated)
+## What we take from the reference (concepts, not its look)
+| chris.vg | v3 for Parv |
+|---|---|
+| Home is a physics scene: each robot he built stands on a grass field and links to its page | Home is a "field": each project is a small live line-drawn mechanism standing on a lidar-stipple ground (SO-101 arm, diffusion trajectory fan, pose skeleton, gait leg + tendon, ViT patch grid). Hover labels it, click opens it. |
+| One mono family, small type, warm paper ground | IBM Plex Mono only. Paper ground, ink text, one amber accent. |
+| Highlighter marks on a few phrases, drawn in on scroll | `<mark>` highlighter, drawn in once per page view, 2 to 4 per page. |
+| Project page: name, category · year, one line, one framed exhibit, links, back home | `/work/[slug]`: same skeleton, plus results with numbers and stack, because recruiters read the numbers. The framed exhibit is the same mechanism, large. |
+| Quiet chrome: name top-left, local clock bottom-left, links bottom-right | Same chrome. Clock is America/Los_Angeles, "san jose". |
 
-### 1. Fix the availability / value-prop mismatch  [CRITICAL substance bug]
-The single most damaging issue. The site says he is open to "full-time roles starting
-summer 2027" and the hero overline reads `open_to_2027`. He is actually hunting a
-**Fall 2026 co-op / internship (start ~August 2026)**. A recruiter filling a Fall 2026
-co-op reads "2027" and bounces.
-- Hero overline `open_to_2027` -> current, accurate availability.
-- Contact paragraph: lead with co-op / internship for Fall 2026 (August start).
-- Tighten the hero one-line value prop so the domain (AV / robotics / ML) is unmissable.
-- `passes: false`
+## Hard constraints (CLAUDE.md frontend defaults)
+- At most 2 font families (v3 uses 1). At most 3 text sizes: 13px meta, 15px body, 20px titles. Body >= 13px.
+- No pill badges, no eyebrow kickers above headings, no nested cards (v3 has no cards).
+- AA contrast both themes, focus-visible, keyboard reachable, reduced-motion renders a static frame.
+- Every rAF loop stops offscreen and when the tab is hidden.
+- Canvas is decoration: `aria-hidden`; every exhibit has a real link in the DOM list.
+- Figures are labelled "schematic" where they illustrate a mechanism, never passed off as real policy output.
+- No em dashes in prose; en dash only in date ranges.
+- Content rules: every number traces to a repo file, log, or the current resume. Mirai stays off (NDA clause 11).
+  Φ: claim only Parv's VLA + RL work; "one of four founders". Private repos are not linked.
 
-### 2. Put GitHub + LinkedIn (+ resume) above the fold
-A recruiter's first action is to click through to code and profile. The hero currently
-offers only "View Projects" and "Resume". GitHub and LinkedIn live only in the footer.
-- Add GitHub + LinkedIn icon links to the hero CTA row (reuse existing button styles).
-- `passes: false`
+## Routes
+- `/` field + intro (with marks) + project index + now / before lines.
+- `/work` full index: projects, more, experience, education, writing, stack, live GitHub feed.
+- `/work/[slug]` for featured projects, generated from `src/data/projects.ts`.
+- `/story`, `/beyond`, `/contact`, `/lab` kept (no broken URLs), restyled. Lab keeps the diffusion sampler.
+- Removed: cursor ring, grain, magnetic buttons, diffusion-name hero, cmd-K, drive and shot mini-games.
 
-### 3. Surface his strongest, most recent real work
-Three strong, public, just-pushed repos are completely missing, and his flagship MS
-research is mislabeled "Coming Soon" despite being live. Copy sourced from real repos:
-- **av-policy-lab**: upgrade to the real research framing ("controlled study of when
-  generative/diffusion planners beat deterministic ones on nuPlan, and whether that
-  survives realistic reactive agents; MS research, Northeastern"). Drop the misleading
-  "Coming Soon" badge (repo is public with commits). Keep "In Progress".
-- **Feynman-Loop** (public, Python): "AI tool for thought... you explain a concept, it
-  finds the gap against a trusted source, and resurfaces what you don't yet truly know."
-- **Trace** (public): "curiosity inference newsletter agent."
-- **career-ops** (public): autonomous job-search system, 14 skill modes, Go dashboard,
-  PDF generation, batch processing. NOTE: career-ops-v2 is PRIVATE -> do not link v2
-  (403 for visitors); link the public career-ops. See "Verify" below.
-- Do NOT add `knowledge-distillation` (no such repo exists; it is study material).
-- `passes: false`
+## Architecture
+- `src/data/projects.ts` single source for project data (work index + slug pages + home index).
+- `src/scripts/exhibits.ts` pure draw functions `draw(ctx, t, box, opts)` per exhibit, shared by home field and project figures.
+- `src/layouts/Base.astro` replaces V2Layout: meta/OG/JSON-LD carried over, chrome, theme toggle, all client JS via `astro:page-load` / `astro:before-swap`.
+- `src/styles/site.css` replaces v2.css. Tokens on `:root`, dark via `[data-theme=dark]` and `prefers-color-scheme`.
 
-### 4. SEO / discoverability + social sharing
-- The OG image is a placeholder pointing at `/og-image.png`, which does not exist ->
-  every shared link (LinkedIn, Slack, iMessage, Twitter) shows a broken preview.
-  Generate a real 1200x630 `og-image.png`.
-- Layout.astro meta gaps: canonical, `og:url`, `og:site_name`, `og:image:alt` +
-  dimensions, `twitter:image`, `author`, `theme-color`.
-- Add JSON-LD `Person` schema (name, jobTitle, alumniOf, sameAs: GitHub + LinkedIn) for
-  name-search rich results.
-- Add `robots.txt` + `sitemap.xml`.
-- `passes: false`
-
-### 5. Performance + accessibility pass
-- Fonts load via a render-blocking `@import` inside global.css (chained request, worst
-  case for LCP). Move to `<link rel="preconnect">` + stylesheet in the head.
-- Headshot `<img>` has no width/height (CLS) and no lazy/async hints. Add them.
-- Add a `prefers-reduced-motion: reduce` global guard; gate the JS effects (boot,
-  typewriter, scramble, cursor, tilt, magnetic) so reduced-motion users get a static page.
-- Add `:focus-visible` outlines for keyboard navigation.
-- Bump `--muted` (#6B7280 ~3.9:1 on the dark bg) to meet WCAG AA 4.5:1.
-- `passes: false`
-
-## Verify (Parv must confirm; NOT changed without his say; possible fabrication risk)
-- **LinkedIn URL conflict**: contact uses `linkedin.com/in/parvpatodia`, footer uses
-  `linkedin.com/in/parvpatodia-ai-silicon-valley/`. At least one is wrong. Standardizing
-  to one; confirm the correct vanity URL.
-- **Event date inconsistencies**: YC x DeepMind hackathon shows "Dec 2024" (hackathon
-  card) vs "Dec 2025 – Present" (Laksh card); a repo "Pocket-Film-Director" is tagged
-  "YC x Deepmind Hackathon Project (7 March 2026)". Northeastern SV Showcase "Late 2024"
-  and GTC "March 2025" predate his Sep 2025 move to San Jose (he was at UOB Singapore
-  until Jun 2025). Dates left untouched; verify against the real timeline.
-- **Multimodal RAG** card links to the bare GitHub profile, not a repo. Provide a repo or
-  drop the link.
-- **career-ops-v2** is private. Confirm whether to keep it private (link public
-  career-ops) or make v2 public.
+## Done means
+1. `npm run build` passes; 0 console errors on every route.
+2. Screenshots at 1440 and 375 for home, work, one project page, story, contact, both themes; no horizontal scroll at 375.
+3. Every external link resolves (curl 200).
+4. Adversarial review of the diff (correctness + claims vs sources), all findings fixed.
+5. Deployed via push to main; live site checked with a cache-buster.
+6. LESSONS.md lessons + metrics line.
