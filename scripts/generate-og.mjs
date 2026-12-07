@@ -47,8 +47,9 @@ const svg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http:/
   <text x="80" y="200" font-family="${mono}" font-size="26" fill="${ink}">robot learning and planning.</text>
   <text x="80" y="240" font-family="${mono}" font-size="26" fill="${ink}">diffusion planners on nuPlan,</text>
   <text x="80" y="280" font-family="${mono}" font-size="26" fill="${ink}">VLA + RL for the SO-101 arm.</text>
-  <rect x="72" y="318" width="502" height="34" fill="rgba(242,196,92,0.55)"/>
-  <text x="80" y="344" font-family="${mono}" font-size="26" fill="${ink}">open to spring 2027 internships</text>
+  <rect x="72" y="318" width="454" height="34" fill="rgba(242,196,92,0.55)"/>
+  <text x="80" y="344" font-family="${mono}" font-size="26" fill="${ink}">robotic manipulation intern,</text>
+  <text x="80" y="384" font-family="${mono}" font-size="26" fill="${ink}">RAI Institute, from Jan 2027.</text>
   <text x="80" y="580" font-family="${mono}" font-size="22" fill="${ink3}">parvpatodia.vercel.app</text>
 </svg>`;
 

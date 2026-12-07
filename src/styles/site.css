@@ -130,6 +130,8 @@ section + section { margin-top: 4rem; }
 /* project figure */
 .frame { border: 1px solid var(--rule); margin: 1.4rem 0 0.6rem; }
 .frame canvas { display: block; width: 100%; }
+/* WHY: a horizontal finger drag turns the 3D model; vertical still scrolls the page. */
+.frame canvas[data-robot] { touch-action: pan-y; cursor: grab; }
 .caption { font-size: var(--fs-s); color: var(--ink-3); }
 .facts { list-style: none; margin-top: 0.5rem; }
 .facts li { padding-left: 1.2rem; position: relative; }

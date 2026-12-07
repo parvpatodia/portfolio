@@ -20,8 +20,8 @@ const next = projects[(i + 1) % projects.length];
       <p class="lead">{p.line}</p>
 
       <figure>
-        <div class="frame"><canvas data-exhibit={p.exhibit} aria-hidden="true"></canvas></div>
-        <figcaption class="caption">{p.caption}</figcaption>
+        <div class="frame"><canvas data-exhibit={p.exhibit} data-robot={p.robot} aria-hidden="true"></canvas></div>
+        <figcaption class="caption">{p.caption}{p.robot && <span data-hint hidden> Drag to turn.</span>}</figcaption>
       </figure>
 
       <section style="margin-top: 2.5rem;">

@@ -1,7 +1,7 @@
 // Line-drawn mechanisms, one per project. Pure draw functions plus a small runner that
 // handles DPR, resize, offscreen/hidden pausing and reduced motion.
 // WHY: each exhibit illustrates the project's actual mechanism (IK arm pick-and-lift,
-// diffusion samples collapsing, pose keypoints, tendon force over a gait cycle, ViT
+// diffusion samples collapsing, a tracked shot arc, tendon force over a gait cycle, ViT
 // patch tokens + attention). They are schematics, not recorded policy output.
 
 export type Pal = { ink: string; ink2: string; ink3: string; accent: string; paper: string };
@@ -199,70 +199,55 @@ function drawFan(c: CanvasRenderingContext2D, t: number, b: Box, P: Pal) {
   car(0, 0.08, P.ink);
 }
 
-// ── Pose keypoints: a jump shot from dip to release, ball arcs to the rim ──
+// ── Shot arc: release point, tracked ball samples along the parabola, release angle, rim ──
+// WHY: Laksh measures a shot from tracked positions; this draws the ball's path, not a person.
 function drawPose(c: CanvasRenderingContext2D, t: number, b: Box, P: Pal) {
-  const g = b.y + b.h, h = Math.min(b.h, b.w * 1.3);
+  const g = b.y + b.h, h = Math.min(b.h, b.w * 0.9);
   const lw = Math.max(1, h / 150);
-  const ax = b.x + b.w / 2 - h * 0.3;
-  const Ls = h * 0.22, Lt = h * 0.22, Lb = h * 0.26, Lu = h * 0.14, Lf = h * 0.13, hr = h * 0.05;
   const T = 3.4, p = (t % T) / T;
-  const k = track<{ s: number; th: number; tor: number; a: number; f: number; j: number }>([
-    { p: 0, s: 8, th: -10, tor: 5, a: 150, f: 25, j: 0 },
-    { p: 0.22, s: 28, th: -36, tor: 15, a: 152, f: 15, j: 0 },
-    { p: 0.42, s: 0, th: 0, tor: 3, a: 40, f: -30, j: 0.05 },
-    { p: 0.5, s: -3, th: 2, tor: 2, a: 22, f: 18, j: 0.08 },
-    { p: 0.62, s: 0, th: 0, tor: 3, a: 24, f: 75, j: 0.03 },
-    { p: 0.78, s: 15, th: -20, tor: 8, a: 60, f: 70, j: 0 },
-    { p: 1, s: 8, th: -10, tor: 5, a: 150, f: 25, j: 0 }
-  ], p);
-  const up = (o: V, L: number, deg: number): V => ({ x: o.x + L * Math.sin(deg * D), y: o.y - L * Math.cos(deg * D) });
-  const lift = k.j * h;
-  const toe: V = { x: ax + h * 0.06, y: g - lift };
-  const ank: V = { x: ax, y: g - h * 0.03 - lift };
-  const knee = up(ank, Ls, k.s);
-  const hip = up(knee, Lt, k.th);
-  const sh = up(hip, Lb, k.tor);
-  const neck = up(sh, h * 0.04, k.tor);
-  const head = up(neck, hr, k.tor);
-  const elb = up(sh, Lu, k.a);
-  const wr = up(elb, Lf, k.f);
-
-  shadow(c, ax, g, h * 0.16 * (1 - k.j * 3), P);
-
-  // rim + backboard
-  const rim: V = { x: Math.min(b.x + b.w - h * 0.1, ax + h * 0.72), y: g - h * 0.86 };
-  c.strokeStyle = P.ink; c.lineWidth = lw * 1.4; c.lineCap = 'round';
-  line(c, [{ x: rim.x + h * 0.09, y: rim.y - h * 0.12 }, { x: rim.x + h * 0.09, y: rim.y + h * 0.04 }]);
-  line(c, [{ x: rim.x - h * 0.06, y: rim.y }, { x: rim.x + h * 0.09, y: rim.y }]);
-  c.strokeStyle = P.ink3; c.lineWidth = lw;
-  line(c, [{ x: rim.x - h * 0.06, y: rim.y }, { x: rim.x - h * 0.03, y: rim.y + h * 0.07 }, { x: rim.x + h * 0.03, y: rim.y + h * 0.07 }, { x: rim.x + h * 0.05, y: rim.y }]);
-
-  // back leg, lighter, offset
-  alpha(c, 0.35, () => {
-    c.strokeStyle = P.ink; c.lineWidth = lw * 2.4;
-    const o = h * 0.035;
-    line(c, [{ x: hip.x - o * 0.3, y: hip.y }, { x: knee.x - o, y: knee.y + o * 0.2 }, { x: ank.x - o, y: ank.y }]);
-  });
-
-  c.strokeStyle = P.ink; c.lineWidth = lw * 2.4; c.lineJoin = 'round';
-  line(c, [toe, ank, knee, hip, sh, neck]);
-  line(c, [sh, elb, wr]);
+  const rel: V = { x: b.x + b.w / 2 - h * 0.55, y: g - h * 0.42 };
+  const rim: V = { x: b.x + b.w / 2 + h * 0.5, y: g - h * 0.62 };
+  const apex = h * 0.5;
+  // parabola through rel and rim with its vertex `apex` above the higher end
+  const at = (q: number): V => {
+    const x = lerp(rel.x, rim.x, q);
+    const yl = lerp(rel.y, rim.y, q);
+    return { x, y: yl - 4 * apex * q * (1 - q) * 0.9 };
+  };
+  // floor + post + backboard + rim + net
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = P.ink; c.lineWidth = lw * 1.6;
+  const post = rim.x + h * 0.16;
+  line(c, [{ x: post, y: g }, { x: post, y: rim.y - h * 0.02 }, { x: rim.x + h * 0.1, y: rim.y - h * 0.02 }]);
+  line(c, [{ x: rim.x + h * 0.1, y: rim.y - h * 0.16 }, { x: rim.x + h * 0.1, y: rim.y + h * 0.05 }]);
   c.lineWidth = lw * 1.4;
-  c.beginPath(); c.arc(head.x, head.y, hr, 0, TAU); c.fillStyle = P.paper; c.fill(); c.stroke();
-  for (const j of [ank, knee, hip, sh, elb, wr]) dot(c, j, lw * 2.3, P.ink);
-
-  // ball
-  const br = h * 0.045;
-  let ball: V | null = null, ba = 1;
-  if (p < 0.5) ball = { x: wr.x + br * 0.9, y: wr.y - br * 0.4 };
-  else if (p < 0.84) {
-    const R = up(up(sh, Lu, 22), Lf, 18);
-    const s0: V = { x: R.x + br * 0.9, y: R.y - br * 0.4 };
-    const q = (p - 0.5) / 0.34;
-    const cp: V = { x: lerp(s0.x, rim.x, 0.42), y: Math.min(s0.y, rim.y) - h * 0.34 };
-    ball = { x: (1 - q) ** 2 * s0.x + 2 * (1 - q) * q * cp.x + q * q * rim.x, y: (1 - q) ** 2 * s0.y + 2 * (1 - q) * q * cp.y + q * q * (rim.y - br) };
-  } else if (p > 0.9) { ball = { x: wr.x + br * 0.9, y: wr.y - br * 0.4 }; ba = (p - 0.9) / 0.1; }
-  if (ball) alpha(c, ba, () => dot(c, ball as V, br, P.accent));
+  line(c, [{ x: rim.x - h * 0.07, y: rim.y }, { x: rim.x + h * 0.1, y: rim.y }]);
+  c.strokeStyle = P.ink3; c.lineWidth = lw;
+  line(c, [{ x: rim.x - h * 0.07, y: rim.y }, { x: rim.x - h * 0.04, y: rim.y + h * 0.09 }, { x: rim.x + h * 0.04, y: rim.y + h * 0.09 }, { x: rim.x + h * 0.07, y: rim.y }]);
+  shadow(c, post, g, h * 0.06, P);
+  // full path, faint dashed
+  c.save(); c.setLineDash([lw * 2, lw * 4]); c.strokeStyle = P.ink3; c.lineWidth = lw;
+  line(c, Array.from({ length: 41 }, (_, i) => at(i / 40))); c.restore();
+  // release angle
+  const d = at(0.04), ang = Math.atan2(rel.y - d.y, d.x - rel.x);
+  c.strokeStyle = P.ink2; c.lineWidth = lw;
+  line(c, [rel, { x: rel.x + h * 0.2, y: rel.y }]);
+  c.beginPath(); c.arc(rel.x, rel.y, h * 0.12, -ang, 0); c.stroke();
+  line(c, [rel, { x: rel.x + Math.cos(ang) * h * 0.2, y: rel.y - Math.sin(ang) * h * 0.2 }]);
+  dot(c, rel, lw * 2.4, P.ink);
+  // tracked samples: dots left behind at fixed intervals, like per-frame detections
+  const fly = clamp(p / 0.72, 0, 1);
+  const fade = p > 0.86 ? 1 - (p - 0.86) / 0.14 : 1;
+  alpha(c, fade, () => {
+    for (let i = 1; i <= 12; i++) {
+      const q = i / 12;
+      if (q > fly) break;
+      dot(c, at(q), lw * 1.5, P.ink2);
+    }
+    const br = h * 0.045;
+    const bp = fly < 1 ? at(fly) : { x: rim.x, y: rim.y + h * 0.12 * clamp((p - 0.72) / 0.1, 0, 1) };
+    dot(c, { x: bp.x, y: bp.y - br * 0.6 }, br, P.accent);
+  });
 }
 
 // ── Gait: shank + foot on a treadmill, Achilles tendon width tracks force, sparkline ──
@@ -390,7 +375,7 @@ export const DRAW: Record<ExhibitId, (c: CanvasRenderingContext2D, t: number, b:
 };
 
 // Representative still frame per exhibit, for reduced motion.
-export const STILL: Record<ExhibitId, number> = { arm: 3.6, fan: 3.4, pose: 1.6, gait: 0.82, vit: 5.4 };
+export const STILL: Record<ExhibitId, number> = { arm: 3.6, fan: 3.4, pose: 1.9, gait: 0.82, vit: 5.4 };
 
 // Lidar-style ground stipple across the full canvas width, with a slow sweep.
 export function drawGround(c: CanvasRenderingContext2D, W: number, g: number, band: number, t: number, P: Pal, seed = 1) {

@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { projects, more, experience, education, writing, stack } from '../data/projects';
+import { projects, more, experience, leadership, education, writing, stack } from '../data/projects';
 
 // Server-rendered fallback; the client refreshes it live from the GitHub API.
 const feedFallback = [
@@ -56,6 +56,20 @@ const feedFallback = [
                 <span class="r-meta">{e.when}</span>
               </div>
               <p class="r-line" style="margin-top: 0.2rem;">{e.note}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="label">leadership</h2>
+        <ul class="rows">
+          {leadership.map((l) => (
+            <li class="item">
+              <div class="item-top">
+                <span class="r-name">{l.role}, {l.org}</span>
+                <span class="r-meta">{l.when}</span>
+              </div>
             </li>
           ))}
         </ul>

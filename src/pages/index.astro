@@ -9,7 +9,7 @@ import { projects } from '../data/projects';
       <canvas aria-hidden="true"></canvas>
       <div class="field-labels" aria-hidden="true">
         {projects.map((p, i) => (
-          <a href={`/work/${p.slug}`} data-i={i} data-exhibit={p.exhibit} tabindex="-1">{p.short}<span class="arr"> &rarr;</span></a>
+          <a href={`/work/${p.slug}`} data-i={i} data-exhibit={p.exhibit} data-robot={p.robot} tabindex="-1">{p.short}<span class="arr"> &rarr;</span></a>
         ))}
       </div>
     </div>
@@ -18,7 +18,7 @@ import { projects } from '../data/projects';
       <h1 class="sr-only">Parv Patodia</h1>
       <p class="lead">MS in AI at Northeastern in Silicon Valley, and one of four founders of Φ, its robot-learning group. I study <mark>when diffusion planners actually help</mark> a self-driving car, and I train VLA and RL policies for a low-cost robot arm.</p>
       <p class="lead">Before this I tested autonomous trucks at a Singapore port for Venti and kept production banking systems up as an SRE at UOB. I would rather <mark>understand a system than offload it</mark>, so I build the hard parts from scratch.</p>
-      <p class="lead soft">Open to <mark>Spring 2027 internships</mark> in robot learning, planning, and AI engineering.</p>
+      <p class="lead">This fall our Φ team placed <mark>7th of 88 in Robocurve's robotics benchmark program</mark>. In January 2027 I join RAI Institute as a <mark>robotic manipulation intern</mark>.</p>
 
       <section>
         <h2 class="label">projects</h2>
