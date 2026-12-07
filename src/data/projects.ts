@@ -31,7 +31,7 @@ export const projects: Project[] = [
     body: [
       'Diffusion planners are justified by multimodality, so their edge over a deterministic planner should grow where a scene forces a decision. I tested that directly with a pre-registered 2×2 (head × goal type, 3 seeds, 800 scenarios, two traffic modes) against a capacity-matched deterministic head. It does not grow.',
       'The diagnostics explain the null. Under single-future imitation the diffusion policy collapses to a near-deterministic point estimate. A positive control shows the same head learns two modes when the data has two, so the collapse comes from the training signal, not the architecture. The standard closed-loop metrics are also heavily saturated, and the null holds with the ceiling removed.',
-      'The follow-up locates the real bottleneck. A 6-mode policy already contains better maneuvers than the deterministic head, but its own choice among them is no better than random, and the gap widens under learned SMART reactive agents.'
+      'The follow-up locates the real bottleneck. A 6-mode policy already contains better maneuvers than the deterministic head, but its own choice among them is no better than random, and in a one-seed run the gap widens under learned SMART reactive agents.'
     ],
     results: [
       'best of 6 modes beats the deterministic head by +0.144 ± 0.025 CLS (3 seeds)',
@@ -55,11 +55,11 @@ export const projects: Project[] = [
     caption: 'schematic: inverse kinematics places the wrist, the gripper closes, the cube lifts. A lift task like this is what the RL numbers below measure.',
     body: [
       'Φ (Physical Hardware Intelligence) is the robotics group at Northeastern Silicon Valley that I founded with three classmates. It runs one open LeRobot pipeline for the SO-ARM101 arm, from teleoperated demos to trained policies.',
-      'I started Phi Studio and wrote most of it: one local web app for the whole loop. It finds each arm\'s port and camera during setup, calibrates and teleoperates, drives the SO-101 CAD from live joint readings, and inspects every episode against a 3D twin with per-joint signals. It flags bad episodes (idle starts, follower lag, a squeezed grasp, a joint jump faster than the servo can turn) with thresholds measured on our own recordings. It trains on the cluster over SLURM with chained jobs that resume from checkpoints, and reports a policy\'s success rate with a 95% interval.',
+      'I started Phi Studio and wrote most of its commits: one local web app for the whole loop, from rig setup and calibration to datasets, training, and evaluation. Its strongest part today is the data side. It inspects every recorded episode against a 3D twin with per-joint signals, and flags bad ones (idle starts, follower lag, a squeezed grasp, a joint jump faster than the servo can turn) with thresholds measured on our own recordings. Every page runs on a simulated rig; on real arms it drives LeRobot\'s own commands for now, and cluster training over SLURM is built but not yet run end to end.',
       'My research track is VLAs and RL. I fine-tuned π0 / π0.5 and SmolVLA on HPC, built an approximate MuJoCo replica of the SO-101, and used RL to push a fine-tuned policy past what imitation alone reached on a lift task in simulation.'
     ],
     results: [
-      'Phi Studio: 70 of 108 commits, about two-thirds of the code',
+      'Phi Studio: 70 of 108 commits',
       'PPO raised π0.5 lift success in simulation from 10/128 to 61/128',
       'a residual SAC policy reached 113/128 (simulation)'
     ],
@@ -102,11 +102,11 @@ export const projects: Project[] = [
     caption: 'schematic: the image splits into 16 patch tokens plus a CLS token, and CLS attends most to the patches that hold the object.',
     body: [
       'No pretrained weights. On CIFAR-10, 12 ablations at a matched ~1.21M parameters show which parts carry the model: removing residual connections costs 30.6 points, and Post-Norm adds 2.4.',
-      'On LEVIR-CD change detection, a Siamese ViT, U-Net, and Swin share one training pipeline. The CNN wins, which fits the idea that local inductive bias still matters on high-resolution, imbalanced masks.'
+      'On LEVIR-CD change detection, run as a team, a Siamese ViT, U-Net, and Swin share one training pipeline. The CNN wins, which fits the idea that local inductive bias still matters on high-resolution, imbalanced masks.'
     ],
     results: [
       'no residuals: 78.3% → 47.6% on CIFAR-10',
-      'LEVIR-CD F1: U-Net 0.884 · Swin 0.861 · ViT 0.824',
+      'LEVIR-CD F1 (team runs): U-Net 0.884 · Swin 0.861 · ViT 0.824',
       'best epoch chosen by validation F1, from the logs'
     ],
     stack: 'PyTorch, CIFAR-10, LEVIR-CD',
@@ -127,7 +127,7 @@ export const projects: Project[] = [
     ],
     results: [
       '73 people, 839 walking + running step-cycles',
-      'R² 0.98 against a 0.91 no-skill floor (0.94 in the loaded phase)',
+      'running: R² 0.98 against a 0.91 no-skill floor (0.94 in the loaded phase)',
       'linear model recommended: 7.5% peak-force error'
     ],
     stack: 'Python, OpenSim, scikit-learn, CI',
@@ -138,8 +138,7 @@ export const projects: Project[] = [
 export const more: Array<{ name: string; line: string; href: string }> = [
   { name: 'Robocurve tasks', line: 'Four contact-rich manipulation tasks accepted into the Robocurve benchmarking program: pin fit, corner-stop registration, a three-gear train meshed by contact, and a U-joint cross.', href: 'https://github.com/robocurve/benchmark-tasks/pulls?q=is%3Apr+is%3Amerged+author%3Aparvpatodia' },
   { name: 'Feynman-Loop', line: 'An MCP connector for Claude, Cursor, ChatGPT, and Gemini that asks you to explain what you just learned, then scores the explanation against your own sources.', href: 'https://github.com/parvpatodia/Feynman-Loop' },
-  { name: 'career-ops', line: 'A job-search system on Claude Code: 14 skill modes, a Go dashboard, PDF generation, batch processing.', href: 'https://github.com/parvpatodia/career-ops' },
-  { name: 'Trace', line: 'A multi-LLM newsletter agent that infers what you are curious about.', href: 'https://github.com/parvpatodia/Trace' },
+  { name: 'career-ops-v2', line: 'My extension of the open-source career-ops: an autonomous job-application pipeline with a verify-or-abstain submission gate and an event-sourced store. 197 of its 232 commits are mine.', href: 'https://github.com/parvpatodia/career-ops-v2' },
   { name: 'TaskRoute', line: 'Scores LLM APIs and compute services on cost, latency, quality, reliability, and switching cost, then ranks them for a task and budget.', href: 'https://github.com/parvpatodia/TaskRoute' },
   { name: 'MediTrack', line: 'Equipment tracking with visual-memory AI for semantic search over surveillance footage. Memories.ai hackathon.', href: 'https://github.com/parvpatodia/MediTrack' },
   { name: 'CRPO', line: 'Contrastive reasoning prompt optimization across math, reasoning, fact verification, and code.', href: 'https://github.com/parvpatodia/CRPO-Cross-Domain-Optimization' }

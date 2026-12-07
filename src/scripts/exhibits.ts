@@ -461,7 +461,8 @@ export function mount(canvas: HTMLCanvasElement, scene: Scene, onLayout?: (items
   const kick = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
   const redraw = () => { if (reduce) frame(0); else kick(); };
 
-  const ro = new ResizeObserver(resize);
+  // WHY: resize sets the canvas height; deferring a frame avoids the ResizeObserver loop error.
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => { if (!dead) resize(); }));
   ro.observe(canvas);
   const io = new IntersectionObserver((es) => { visible = es[0]?.isIntersecting ?? true; if (visible) kick(); });
   io.observe(canvas);

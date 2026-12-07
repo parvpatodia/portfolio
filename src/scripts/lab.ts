@@ -92,18 +92,29 @@ export function mountLab(canvas: HTMLCanvasElement): () => void {
   stepsEl?.addEventListener('input', onSteps);
   const btn = document.getElementById('lab-sample');
   btn?.addEventListener('click', sample);
-  const onResize = () => { build(); paint(); };
-  window.addEventListener('resize', onResize, { passive: true });
+  // WHY: mobile URL-bar show/hide fires window resize on scroll; only rebuild when the canvas width changes,
+  // and settle particles on their targets so a finished image is not scrambled.
+  let lastW = 0;
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => {
+    if (dead) return;
+    const nw = Math.round(canvas.getBoundingClientRect().width);
+    if (nw === lastW) return;
+    lastW = nw;
+    const animating = raf !== 0;
+    build();
+    if (animating) sample(); else { for (const p of parts) { p.x = p.tx; p.y = p.ty; } paint(); }
+  }));
+  ro.observe(canvas);
   const onTheme = () => { P = readPalette(); paint(); };
   document.addEventListener('themechange', onTheme);
-  document.fonts?.ready.then(() => { if (!dead) { build(); sample(); } });
+  document.fonts?.ready.then(() => { if (!dead) { lastW = Math.round(canvas.getBoundingClientRect().width); build(); sample(); } });
 
   return () => {
     dead = true; cancelAnimationFrame(raf);
     presets.forEach((b) => b.removeEventListener('click', onPreset));
     stepsEl?.removeEventListener('input', onSteps);
     btn?.removeEventListener('click', sample);
-    window.removeEventListener('resize', onResize);
+    ro.disconnect();
     document.removeEventListener('themechange', onTheme);
   };
 }

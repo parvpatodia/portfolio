@@ -37,7 +37,7 @@ body {
   line-height: 1.7;
   overflow-x: hidden;
 }
-a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color 0.2s; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color 0.2s; }
 a:hover { text-decoration-color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 ::selection { background: var(--mark); }
@@ -158,6 +158,12 @@ dl.kv dt { color: var(--ink-3); font-size: var(--fs-s); padding-top: 0.15rem; }
 /* feed */
 .feed .r-line { color: var(--ink-2); }
 
+/* WHY: the fixed corners overlap the 640px column below ~1180px, so they move to the page end there. */
+@media (max-width: 1180px) {
+  .corner { position: static; padding: 0; }
+  .corners { padding: 1.5rem 0 2rem; border-top: 1px solid var(--rule); margin: 0 1.5rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem 1.5rem; }
+  .corner.r { flex-wrap: wrap; gap: 0.9rem; }
+}
 @media (max-width: 720px) {
   .top { flex-direction: column; gap: 0.35rem; padding: 0.8rem 1rem; }
   .top nav { gap: 0.9rem; flex-wrap: wrap; }
