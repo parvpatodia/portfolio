@@ -42,7 +42,7 @@ a:hover { text-decoration-color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 ::selection { background: var(--mark); }
 h1, h2, h3 { font-size: var(--fs-b); font-weight: 500; line-height: 1.5; }
-h1.title { font-size: var(--fs-l); letter-spacing: -0.01em; }
+h1.title { font-size: var(--fs-l); letter-spacing: -0.01em; color: var(--ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 0.5rem; background: var(--paper); padding: 0.25rem 0.5rem; }
 .skip:focus { left: 1rem; z-index: 50; }
@@ -109,6 +109,7 @@ section + section { margin-top: 4rem; }
 .field-labels a {
   position: absolute; transform: translateX(-50%); pointer-events: auto; white-space: nowrap;
   font-size: var(--fs-s); color: var(--ink-3); text-decoration: none; padding: 0.1rem 0.25rem;
+  text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 10px var(--paper);
 }
 .field-labels a:hover, .field-labels a.hi { color: var(--ink); }
 .field-labels a .arr { opacity: 0; transition: opacity 0.2s; }
@@ -123,7 +124,9 @@ section + section { margin-top: 4rem; }
 .r-meta { color: var(--ink-3); font-size: var(--fs-s); text-align: right; white-space: nowrap; }
 .r-line { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--fs-s); }
 .rows .item { padding: 0.95rem 0; }
-.item-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+/* WHY: grid, not wrapping flex, so a long title wraps in its own column and the date stays top right. */
+.item-top { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: baseline; }
+.item-top > :last-child { text-align: right; white-space: nowrap; }
 
 .label { font-size: var(--fs-s); color: var(--ink-3); margin-bottom: 0.75rem; }
 
@@ -136,7 +139,7 @@ section + section { margin-top: 4rem; }
 .facts { list-style: none; margin-top: 0.5rem; }
 .facts li { padding-left: 1.2rem; position: relative; }
 .facts li + li { margin-top: 0.35rem; }
-.facts li::before { content: ''; position: absolute; left: 0.1rem; top: 0.72em; width: 0.5rem; height: 1px; background: var(--accent); }
+.facts li::before { content: ''; position: absolute; left: 0.1rem; top: 0.72em; width: 0.5rem; height: 1.5px; background: var(--accent); }
 .links { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 1.5rem; }
 .pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-size: var(--fs-s); }
 .pager a { color: var(--ink-3); text-decoration: none; }

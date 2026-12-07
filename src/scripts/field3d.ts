@@ -320,11 +320,11 @@ function car(): Ex {
 function grassColor() { return new THREE.Color(css('--ink-3', '#6e6a62')).lerp(new THREE.Color(css('--paper', '#f5f3ee')), 0.35); }
 
 // ── ground: shadow catcher + grass tufts + lidar stipple ──
-function ground(span: number) {
+function ground(span: number, density = 1) {
   const g = new THREE.Group();
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(span * 3, span * 3), new THREE.ShadowMaterial({ opacity: 0.13 }));
   plane.rotation.x = -Math.PI / 2; plane.receiveShadow = true; g.add(plane);
-  const n = Math.round(span * 140);
+  const n = Math.round(span * 90 * density);
   const blade = new THREE.ConeGeometry(0.0045, 0.038, 3); blade.translate(0, 0.019, 0);
   const grassMat = new THREE.MeshLambertMaterial({ color: grassColor() });
   const grass = new THREE.InstancedMesh(blade, grassMat, n);
@@ -339,8 +339,9 @@ function ground(span: number) {
     grass.setMatrixAt(k++, m.compose(p, q, s));
   }
   grass.count = k; grass.castShadow = false; g.add(grass);
-  const pts = new Float32Array(1400 * 3);
-  for (let i = 0; i < 1400; i++) { pts[i * 3] = (hash(i, 8) - 0.5) * span * 1.2; pts[i * 3 + 1] = 0.002; pts[i * 3 + 2] = (hash(i, 9) - 0.5) * span * 0.7; }
+  const ns = Math.round(900 * density);
+  const pts = new Float32Array(ns * 3);
+  for (let i = 0; i < ns; i++) { pts[i * 3] = (hash(i, 8) - 0.5) * span * 1.2; pts[i * 3 + 1] = 0.002; pts[i * 3 + 2] = (hash(i, 9) - 0.5) * span * 0.7; }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pts, 3));
   const stipMat = new THREE.PointsMaterial({ color: css('--ink-3', '#6e6a62'), size: 1.4, sizeAttenuation: false, transparent: true, opacity: 0.35 });
   g.add(new THREE.Points(pg, stipMat));
@@ -385,7 +386,9 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
 
   const spacing = 1.25;
   const span = opts.mode === 'field' ? ids.length * spacing + 1.2 : 2.6;
-  const gr = ground(span);
+  // WHY: on a phone the whole field shrinks into ~360px, so the same blade count reads as static.
+  const narrow = opts.mode === 'field' && canvas.getBoundingClientRect().width < 640;
+  const gr = ground(span, narrow ? 0.45 : 1);
   scene.add(gr.g);
 
   const exs: Array<Ex | null> = ids.map(() => null);
@@ -404,12 +407,12 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   const fit = () => {
     const r = canvas.getBoundingClientRect();
     W = Math.max(1, r.width);
-    H = opts.mode === 'field' ? clamp(W * (W < 640 ? 0.42 : 0.27), 160, 340) : clamp(W * 0.6, 240, 440);
+    H = opts.mode === 'field' ? clamp(W * (W < 640 ? 0.42 : 0.22), 160, 300) : clamp(W * 0.6, 240, 440);
     canvas.style.height = H + 'px';
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     // figure: frame the loaded model (a turntable needs its widest footprint); field: fixed slots
-    const needW = opts.mode === 'field' ? ids.length * spacing + 0.1 : (frameW ? frameW * 1.18 : 1.7);
+    const needW = opts.mode === 'field' ? ids.length * spacing + (W < 640 ? -0.2 : 0.1) : (frameW ? frameW * 1.18 : 1.7);
     const needH = opts.mode === 'field' ? 1.05 : (frameH ? frameH * 1.55 : 1.45);
     if (opts.mode === 'figure' && frameH) target.y = frameH * 0.5;
     const th = Math.tan((camera.fov * Math.PI) / 360);
@@ -430,13 +433,14 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   };
   // WHY: the CAD comes in metres (a 40 cm arm, a 4.6 m car). Scale each exhibit to the same
   // footprint and centre it on its slot, like objects on one plinth line.
-  const TW = opts.mode === 'field' ? spacing * 0.84 : 1.45, TH = opts.mode === 'field' ? 0.78 : 1.1;
+  const TW = opts.mode === 'field' ? spacing * (narrow ? 0.96 : 0.84) : 1.45, TH = opts.mode === 'field' ? 0.78 : 1.1;
   const normalise = (s: THREE.Group, ex: Ex) => {
     s.scale.setScalar(1); s.rotation.y = 0;
     ex.update(reduce ? 3.2 : 0);
     const size = meshBox(ex.group).getSize(new THREE.Vector3());
-    // centre on what is drawn; the car's invisible path proxy only counts toward size
-    const c = meshBox(ex.group, true).getCenter(new THREE.Vector3());
+    // centre on what is drawn in the field (labels sit under the car). A figure turns on a
+    // turntable, so it centres on car + paths; otherwise the off-centre paths shrink the car.
+    const c = meshBox(ex.group, opts.mode === 'field').getCenter(new THREE.Vector3());
     ex.group.position.x -= c.x - s.position.x;
     ex.group.position.z -= c.z;
     // depth counts for less: the camera sits low, so depth is foreshortened on screen

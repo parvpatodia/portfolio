@@ -176,7 +176,7 @@ export const more: Array<{ name: string; line: string; href: string }> = [
 ];
 
 export const experience = [
-  { role: 'Robotic Manipulation Intern', org: 'RAI Institute', where: '', when: 'from Jan 2027', note: 'Joining in January 2027 to work on robotic manipulation.' },
+  { role: 'Robotic Manipulation Intern', org: 'RAI Institute', where: '', when: 'from Jan 2027', note: 'Incoming, starting January 2027.' },
   { role: 'Founder', org: 'Physical Hardware Intelligence (Φ)', where: 'San Jose', when: 'Jun 2026 – now', note: 'One of four founders of the robotics group at Northeastern Silicon Valley (faculty sponsor Prof. Ilmi Yoon). I started and wrote most of Phi Studio, work on VLAs and RL for the SO-ARM101, co-host the Φ podcast, and was on the team that placed 7th of 88 in Robocurve\'s benchmark.', href: '/work/phi' },
   { role: 'Career Peer Advisor', org: 'Northeastern University', where: 'San Jose', when: 'Aug 2026 – now', note: 'Advise graduate students on resumes, LinkedIn, and interviews, specializing in research and data analytics.' },
   { role: 'Graduate TA, Foundations of AI', org: 'Northeastern University', where: 'San Jose', when: 'Jan – Apr 2026', note: 'Weekly office hours for 30+ students on model reasoning, debugging, and ML evaluation; designed assignments.' },

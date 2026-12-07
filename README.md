@@ -29,6 +29,7 @@ Live at https://parvpatodia.vercel.app. Vercel builds and deploys every push to 
 - **Projects, experience, writing, stack**: `src/data/projects.ts`. Every page reads from it.
 - **Page copy**: `src/pages/*.astro` (home intro, story, beyond, contact, lab).
 - **OG image**: `node scripts/generate-og.mjs` rewrites `public/og-image.png`.
+- **Résumé**: `tectonic scripts/resume/resume.tex --outdir public` rewrites `public/resume.pdf`. Its facts mirror `src/data/projects.ts`; change both together.
 - **Sitemap**: `public/sitemap.xml` is hand-kept; add a line for each new `/work/<slug>`.
 
 ## 3D robots

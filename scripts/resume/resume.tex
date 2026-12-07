@@ -1,0 +1,176 @@
+%-------------------------
+% Resume in Latex  |  Jake Gutierrez (MIT), sb2nov base. Facts mirror src/data/projects.ts; edit both together.
+% Build : tectonic scripts/resume/resume.tex --outdir public   (writes public/resume.pdf)
+%------------------------
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\ifdefined\pdfgentounicode
+  \input{glyphtounicode}
+\fi
+% --- ATS-safe text layer (XeTeX/tectonic): Latin Modern by file, no f-ligatures,
+% so PDF extraction never merges ff/fi/fl/ffi into one glyph. TeX dashes/quotes kept.
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures={TeX,NoCommon}}
+\setmainfont{lmroman10-regular.otf}[
+  BoldFont=lmroman10-bold.otf,
+  ItalicFont=lmroman10-italic.otf,
+  BoldItalicFont=lmroman10-bolditalic.otf,
+  SmallCapsFont=lmromancaps10-regular.otf]
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.75in}
+\addtolength{\textheight}{1.5in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{
+  \vspace{-6pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-6pt}]
+
+\newcommand{\resumeItem}[1]{\item\small{{#1 \vspace{-3pt}}}}
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-5pt}}
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & \small#2 \\
+    \end{tabular*}\vspace{-7pt}}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-4pt}}
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    \textbf{\Huge \scshape Parv Patodia} \\ \vspace{1pt}
+    \small 408-401-9856 $|$ \href{mailto:patodia.pa@northeastern.edu}{\underline{patodia.pa@northeastern.edu}} $|$
+    \href{https://www.linkedin.com/in/parvpatodia-ai-silicon-valley/}{\underline{linkedin.com/in/parvpatodia}} $|$
+    \href{https://www.github.com/parvpatodia}{\underline{github.com/parvpatodia}} $|$
+    \href{https://parvpatodia.vercel.app}{\underline{parvpatodia.vercel.app}}
+\end{center}
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {Robotic Manipulation Intern}{From Jan 2027}
+      {RAI Institute}{Incoming}
+
+    \resumeSubheading
+      {Founder, Physical Hardware Intelligence ($\Phi$)~~{\normalfont\small \href{https://github.com/physical-hardware-intelligence/phi}{\underline{GitHub}}}}{Jun 2026 -- Present}
+      {Northeastern University, one of four founders of the robot-learning group}{San Jose, CA}
+      \resumeItemListStart
+        \resumeItem{Started Phi Studio and wrote 70 of its 108 commits: one local web app for the SO-101 loop, from rig setup and calibration to datasets and evaluation, that checks every recorded episode against a 3D twin and flags bad ones.}
+        \resumeItem{Fine-tuned $\pi_0$/$\pi_{0.5}$ and SmolVLA on HPC, built an approximate MuJoCo replica of the SO-101, and used RL on a lift task in simulation: PPO raised $\pi_{0.5}$ success from 10/128 to 61/128, and a residual SAC policy reached 113/128.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Graduate Teaching Assistant, Foundations of AI}{Jan 2026 -- Apr 2026}
+      {Northeastern University, weekly office hours for 30+ students; designed assignments}{San Jose, CA}
+
+    \resumeSubheading
+      {Senior Officer, Site Reliability}{Jul 2024 -- Jun 2025}
+      {United Overseas Bank}{Singapore}
+      \resumeItemListStart
+        \resumeItem{Monitored production banking infrastructure with GENEOS, improving incident visibility by 30\%.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Autonomous Vehicle Test Engineer}{Jun 2023 -- Aug 2023}
+      {Venti Technologies}{Singapore}
+      \resumeItemListStart
+        \resumeItem{Tested autonomous prime movers at a Singapore port; designed 15+ edge-case scenarios that, with the engineering team, surfaced 4 safety-critical perception defects and cut testing cycle time by 15\%.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%-----------PROJECTS-----------
+\section{Projects}
+    \resumeSubHeadingListStart
+
+      \resumeProjectHeading
+          {\textbf{Robocurve Benchmark, 7th of 88} $|$ \emph{Isaac Lab, Isaac Sim, Python}}{\href{https://parvpatodia.vercel.app/work/robocurve}{\underline{Details}}}
+          \resumeItemListStart
+            \resumeItem{With three $\Phi$ teammates, wrote simulated two-arm YAM manipulation tasks for Robocurve's benchmarking program; 23 team tasks were accepted, all open source, and the team placed 7th of 88.}
+            \resumeItem{Four accepted tasks are mine, all contact-rich (pin fit, corner-stop registration, three-gear train, U-joint cross), each with a scoring rule, catalog-traced parts and a scripted demo scoring 1.0; Dream-1 scored 0 on all four.}
+          \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{AV-Policy-Lab} $|$ \emph{PyTorch, nuPlan, DDPM/DDIM, SLURM}}{\href{https://github.com/parvpatodia/av-policy-lab}{\underline{GitHub}}}
+          \resumeItemListStart
+            \resumeItem{Pre-registered 2$\times$2 test (3 seeds, 800 scenarios) of diffusion vs a capacity-matched deterministic planner in nuPlan closed-loop: no gain, because the diffusion policy collapses to a near-deterministic point estimate.}
+            \resumeItem{Located the bottleneck in mode selection: the best of 6 modes beats the deterministic head by +0.144 $\pm$ 0.025 CLS, while the policy's own pick gains +0.007, no better than random.}
+          \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{Laksh.ai} $|$ \emph{MediaPipe, ChromaDB, Gemini, FastAPI, React}}{\href{https://github.com/parvpatodia/Laksh_AI}{\underline{GitHub}}}
+          \resumeItemListStart
+            \resumeItem{Jump-shot video to scout report: 3D pose to 8 biomechanical metrics, matched against about 500 NBA profiles; hackathon prize.}
+          \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{Vision Transformer from Scratch} $|$ \emph{PyTorch}}{\href{https://github.com/parvpatodia/vit-from-scratch}{\underline{GitHub}}}
+          \resumeItemListStart
+            \resumeItem{Ran 12 CIFAR-10 ablations at a matched $\sim$1.21M parameters: removing residual connections costs 30.6 points. On LEVIR-CD change detection (team runs), U-Net led at F1 0.884 over Swin 0.861 and a Siamese ViT 0.824.}
+          \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{Achilles Tendon Load} $|$ \emph{Python, OpenSim, scikit-learn}}{\href{https://github.com/parvpatodia/Achilles-Tendon-Load-using-OpenSim}{\underline{GitHub}}}
+          \resumeItemListStart
+            \resumeItem{Predicted the Achilles force curve from six wearable-style inputs on 73 people and 839 step-cycles, scored with subject-held-out 5-fold cross-validation; the recommended linear model reaches 7.5\% peak-force error.}
+          \resumeItemListEnd
+
+    \resumeSubHeadingListEnd
+
+%-----------SKILLS-----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: Python, C++, TypeScript, SQL, MATLAB} \\
+     \textbf{Robot learning}{: PyTorch, LeRobot, ACT, Diffusion Policy, SmolVLA, $\pi_0$/$\pi_{0.5}$, PPO, SAC} \\
+     \textbf{Simulation and infrastructure}{: MuJoCo, Isaac Lab, nuPlan, OpenSim, ROS/RViz, SLURM (A100), Docker, AWS} \\
+    }}
+ \end{itemize}
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Northeastern University}{San Jose, CA}
+      {MS in Artificial Intelligence; GPA 3.92/4.0}{Sep 2025 -- May 2027}
+    \resumeSubheading
+      {Nanyang Technological University}{Singapore}
+      {B.Eng. Mechanical Engineering, Minor in Computing and Data Analysis; FYP Research Award}{Aug 2020 -- May 2024}
+  \resumeSubHeadingListEnd
+
+\end{document}
