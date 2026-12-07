@@ -1,0 +1,331 @@
+---
+import '../styles/site.css';
+import { ClientRouter } from 'astro:transitions';
+
+interface Props {
+  title: string;
+  description?: string;
+  nav?: string;
+  back?: { href: string; label: string };
+}
+const {
+  title,
+  description = 'Parv Patodia, MS AI at Northeastern (Silicon Valley). Robot learning and planning: diffusion planners on nuPlan, VLA and RL policies for the SO-101 arm. Joining RAI Institute as a robotic manipulation intern in January 2027.',
+  nav = '',
+  back
+} = Astro.props;
+
+const siteUrl = 'https://parvpatodia.vercel.app';
+const canonicalURL = new URL(Astro.url.pathname, siteUrl).href;
+const ogImage = `${siteUrl}/og-image.png`;
+const linkedin = 'https://www.linkedin.com/in/parvpatodia-ai-silicon-valley';
+
+const links = [
+  { href: '/work', label: 'work' },
+  { href: '/story', label: 'story' },
+  { href: '/beyond', label: 'beyond' },
+  { href: '/lab', label: 'lab' },
+  { href: '/contact', label: 'contact' }
+];
+
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Parv Patodia',
+  url: siteUrl,
+  image: `${siteUrl}/headshot.png`,
+  jobTitle: 'AI/ML Engineer',
+  description,
+  email: 'mailto:parvpatodia09@gmail.com',
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Northeastern University' },
+    { '@type': 'CollegeOrUniversity', name: 'Nanyang Technological University' }
+  ],
+  knowsAbout: ['Robot learning', 'Motion planning', 'Diffusion models', 'Reinforcement learning', 'Computer vision', 'Autonomous vehicles'],
+  sameAs: ['https://github.com/parvpatodia', linkedin]
+};
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script is:inline>
+    document.documentElement.classList.add('js');
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta name="author" content="Parv Patodia" />
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href={canonicalURL} />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" />
+
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonicalURL} />
+  <meta property="og:site_name" content="Parv Patodia" />
+  <meta property="og:image" content={ogImage} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Parv Patodia. Robot learning and planning." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={ogImage} />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
+  <ClientRouter />
+</head>
+<body>
+  <a class="skip" href="#main">skip to content</a>
+  <header class="top">
+    <span>
+      <a href="/" class="name">parv patodia</a>
+      {back && <a href={back.href} class="crumb">&larr; {back.label}</a>}
+    </span>
+    <nav aria-label="primary">
+      {links.map((l) => (
+        <a href={l.href} aria-current={nav === l.label ? 'page' : undefined}>{l.label}</a>
+      ))}
+      <button class="swatch" type="button" data-theme-toggle aria-label="Switch between light and dark theme"></button>
+    </nav>
+  </header>
+
+  <div id="main">
+    <slot />
+  </div>
+
+  <footer class="corners">
+    <p class="corner l"><span data-clock>--:--</span> &middot; san jose</p>
+    <p class="corner r">
+      <a href="https://github.com/parvpatodia" target="_blank" rel="noopener noreferrer">github</a>
+      <a href={linkedin} target="_blank" rel="noopener noreferrer">linkedin</a>
+      <a href="mailto:parvpatodia09@gmail.com">email</a>
+      <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">résumé</a>
+    </p>
+  </footer>
+
+  <script>
+    import { navigate } from 'astro:transitions/client';
+    import { mount, fieldScene, figureScene, type ExhibitId, type Box } from '../scripts/exhibits';
+    import { mountLab } from '../scripts/lab';
+    import type { Exhibit3D } from '../scripts/field3d';
+
+    // ── Singletons: theme toggle + clock (survive client navigation) ──
+    function setTheme(next: 'light' | 'dark') {
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      document.dispatchEvent(new Event('themechange'));
+    }
+    document.addEventListener('click', (e) => {
+      const b = (e.target as Element | null)?.closest?.('[data-theme-toggle]');
+      if (!b) return;
+      const cur = document.documentElement.dataset.theme
+        || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      setTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => document.dispatchEvent(new Event('themechange')));
+
+    const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Los_Angeles' });
+    const tick = () => document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = fmt.format(new Date()); });
+    setInterval(tick, 20000);
+
+    // ── Per-page init / teardown ──
+    let teardown: Array<() => void> = [];
+
+    function initMarks() {
+      const marks = Array.from(document.querySelectorAll('mark'));
+      if (!marks.length) return;
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+      marks.forEach((m, i) => {
+        const r = m.getBoundingClientRect();
+        // WHY: a hidden/backgrounded tab freezes IntersectionObserver, so in-viewport marks get a timer.
+        if (r.top < window.innerHeight) setTimeout(() => m.classList.add('on'), 400 + i * 220);
+        else io.observe(m);
+      });
+      teardown.push(() => io.disconnect());
+    }
+
+    // WHY: three.js (~150 kB gz) only loads when a page has a 3D exhibit and WebGL works.
+    const webgl = (() => { let ok: boolean | null = null; return () => {
+      if (ok === null) { try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { ok = false; } }
+      return ok;
+    }; })();
+    type Engine = { (): void; redraw: () => void };
+    type HitBox = { i: number; x: number; y: number; w: number; h: number };
+
+    function initField() {
+      const host = document.querySelector<HTMLElement>('[data-field]');
+      const canvas = host?.querySelector('canvas');
+      const labels = host?.querySelector<HTMLElement>('.field-labels');
+      if (!host || !canvas || !labels) return;
+      let cv: HTMLCanvasElement = canvas;
+      const anchors = Array.from(labels.querySelectorAll<HTMLAnchorElement>('a[data-i]'));
+      const rows = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-row]'));
+      const robots = anchors.filter((a) => a.dataset.robot);
+      const use3D = robots.length > 0 && webgl();
+      let shown = use3D ? robots : anchors;
+      anchors.forEach((a) => { a.hidden = !shown.includes(a); });
+      host.classList.toggle('is-3d', use3D);
+      let hot = -1, alive = true;
+      let boxes: HitBox[] = [];
+      let engine: Engine | null = null;
+      const setHot = (i: number) => {
+        if (i === hot) return;
+        hot = i;
+        anchors.forEach((a) => a.classList.toggle('hi', Number(a.dataset.i) === i));
+        rows.forEach((r) => r.classList.toggle('hi', Number(r.dataset.row) === i));
+        cv.classList.toggle('hot', i >= 0 && shown.some((a) => Number(a.dataset.i) === i));
+        engine?.redraw();
+      };
+      // slot k on the canvas shows the project at shown[k]
+      const proj = (k: number) => Number(shown[k]?.dataset.i ?? -1);
+      const slotOf = () => shown.findIndex((a) => Number(a.dataset.i) === hot);
+      const place = (k: number, cx: number, bottom: number) => {
+        const a = shown[k];
+        if (!a) return;
+        a.style.left = `${cx}px`;
+        a.style.top = `${bottom}px`;
+      };
+      const mount2D = () => {
+        engine = mount(cv, fieldScene(shown.map((a) => a.dataset.exhibit as ExhibitId), slotOf), (items) => {
+          boxes = items.map((it, k) => ({ i: proj(k), ...it.box }));
+          items.forEach((it, k) => place(k, it.box.x + it.box.w / 2, it.box.y + it.box.h + Math.max(10, it.box.h * 0.08)));
+        });
+      };
+      // WHY: a missing chunk or model (e.g. a stale deploy) falls back to the full 2D field.
+      const fallback = () => {
+        if (!alive) return;
+        engine?.();
+        // WHY: a canvas that held a WebGL context cannot hand out a 2D one; swap in a fresh one.
+        const fresh = cv.cloneNode() as HTMLCanvasElement;
+        detach(); cv.replaceWith(fresh); cv = fresh; attach();
+        shown = anchors;
+        anchors.forEach((a) => { a.hidden = false; });
+        host.classList.remove('is-3d');
+        mount2D();
+      };
+      if (use3D) {
+        import('../scripts/field3d').then((m) => {
+          if (!alive) return;
+          engine = m.mount3D(cv, robots.map((a) => a.dataset.robot as Exhibit3D), {
+            onFail: fallback,
+            mode: 'field',
+            hot: slotOf,
+            onLayout: (pts) => {
+              boxes = pts.flatMap((pt, k) => (pt.box ? [{ i: proj(k), x: pt.box.x, y: pt.box.y, w: pt.box.width, h: pt.box.height }] : []));
+              // WHY: keep labels inside the canvas; the car's box reaches the bottom edge.
+              const hh = cv.getBoundingClientRect().height;
+              pts.forEach((pt, k) => place(k, pt.box ? pt.box.x + pt.box.width / 2 : pt.x, Math.min(pt.box ? pt.box.y + pt.box.height + 12 : pt.y, hh - 24)));
+            }
+          });
+        }).catch(fallback);
+      } else mount2D();
+      const hit = (e: PointerEvent) => {
+        const r = cv.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        return boxes.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y - 8 && y <= b.y + b.h + 16)?.i ?? -1;
+      };
+      const onMove = (e: PointerEvent) => setHot(hit(e));
+      const onLeave = () => setHot(-1);
+      const onClick = (e: PointerEvent) => { const i = hit(e); const a = anchors.find((x) => Number(x.dataset.i) === i); if (a) navigate(a.href); };
+      function attach() {
+        cv.addEventListener('pointermove', onMove);
+        cv.addEventListener('pointerleave', onLeave);
+        cv.addEventListener('click', onClick as EventListener);
+      }
+      function detach() {
+        cv.removeEventListener('pointermove', onMove);
+        cv.removeEventListener('pointerleave', onLeave);
+        cv.removeEventListener('click', onClick as EventListener);
+      }
+      attach();
+      const hovers = [...anchors, ...rows].map((el) => {
+        const i = Number(el.dataset.i ?? el.dataset.row);
+        const on = () => setHot(i);
+        el.addEventListener('pointerenter', on); el.addEventListener('focus', on);
+        el.addEventListener('pointerleave', onLeave); el.addEventListener('blur', onLeave);
+        return () => { el.removeEventListener('pointerenter', on); el.removeEventListener('focus', on); el.removeEventListener('pointerleave', onLeave); el.removeEventListener('blur', onLeave); };
+      });
+      teardown.push(() => {
+        alive = false;
+        engine?.();
+        detach();
+        hovers.forEach((h) => h());
+      });
+    }
+
+    function initFigures() {
+      document.querySelectorAll<HTMLCanvasElement>('canvas[data-exhibit]').forEach((c) => {
+        const robot = c.dataset.robot as Exhibit3D | undefined;
+        if (!robot || !webgl()) { teardown.push(mount(c, figureScene(c.dataset.exhibit as ExhibitId))); return; }
+        let alive = true, stop: Engine | null = null;
+        teardown.push(() => { alive = false; stop?.(); });
+        const hint = c.closest('figure')?.querySelector<HTMLElement>('[data-hint]');
+        const fallback = () => {
+          if (!alive) return;
+          stop?.();
+          hint?.setAttribute('hidden', '');
+          const fresh = c.cloneNode() as HTMLCanvasElement; // the GL canvas cannot become 2D
+          fresh.removeAttribute('data-robot');
+          c.replaceWith(fresh);
+          stop = mount(fresh, figureScene(c.dataset.exhibit as ExhibitId));
+        };
+        import('../scripts/field3d').then((m) => {
+          if (!alive) return;
+          stop = m.mount3D(c, [robot], { mode: 'figure', onFail: fallback });
+          hint?.removeAttribute('hidden');
+        }).catch(fallback);
+      });
+    }
+
+    function initLab() {
+      const c = document.getElementById('lab-canvas') as HTMLCanvasElement | null;
+      if (c) teardown.push(mountLab(c));
+    }
+
+    function initFeed() {
+      const feed = document.getElementById('feed') as HTMLElement | null;
+      if (!feed || feed.dataset.loaded) return;
+      const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c] as string));
+      const rel = (d: string) => { const s = (Date.now() - new Date(d).getTime()) / 86400000; if (s < 1) return 'today'; if (s < 30) return Math.floor(s) + 'd ago'; const mo = Math.floor(s / 30); return mo < 12 ? mo + 'mo ago' : Math.floor(mo / 12) + 'y ago'; };
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 6000);
+      fetch('https://api.github.com/users/parvpatodia/repos?sort=pushed&per_page=30', { signal: ctrl.signal, headers: { Accept: 'application/vnd.github+json' } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((repos: any[]) => {
+          // WHY: skip meta repos and repos that are not shipped work (DSA practice, a family finance tool, an event invite).
+          const skip = ['portfolio', 'parvpatodia', 'neetcode-submissions', 'india-stock-research', 'diwali-afterparty'];
+          const items = repos.filter((x) => !x.fork && !x.private && x.description && !skip.includes(String(x.name).toLowerCase())).slice(0, 5);
+          if (!items.length) return;
+          feed.innerHTML = items.map((x) => `<li><a class="row" href="${esc(x.html_url)}" target="_blank" rel="noopener noreferrer"><span class="r-name">${esc(x.name)}</span><span class="r-meta">${esc(x.language || 'repo')} &middot; ${rel(x.pushed_at)}</span><span class="r-line">${esc(x.description || '')}</span></a></li>`).join('');
+          feed.dataset.loaded = '1';
+        })
+        .catch(() => {})
+        .finally(() => clearTimeout(to));
+    }
+
+    document.addEventListener('astro:page-load', () => {
+      tick();
+      initMarks(); initField(); initFigures(); initLab(); initFeed();
+    });
+    // WHY: ClientRouter replaces <html> attributes on swap, which would drop the chosen theme.
+    document.addEventListener('astro:after-swap', () => {
+      document.documentElement.classList.add('js');
+      try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    });
+    document.addEventListener('astro:before-swap', () => {
+      teardown.forEach((f) => f());
+      teardown = [];
+    });
+  </script>
+</body>
+</html>

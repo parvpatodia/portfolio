@@ -1,180 +1,131 @@
 ---
-import V2Layout from '../layouts/V2Layout.astro';
+import Base from '../layouts/Base.astro';
+import { projects, more, experience, leadership, education, writing, stack } from '../data/projects';
 
-// Server-rendered fallback; the client refreshes this live from the GitHub API.
-const shipFallback = [
-  { name: 'Trace', desc: 'Curiosity-inference newsletter agent', meta: 'recent', href: 'https://github.com/parvpatodia/Trace' },
-  { name: 'Feynman-Loop', desc: 'A tool for thought that makes you understand, not offload', meta: 'Python', href: 'https://github.com/parvpatodia/Feynman-Loop' },
-  { name: 'av-policy-lab', desc: 'When diffusion planners beat deterministic ones on nuPlan', meta: 'Jupyter', href: 'https://github.com/parvpatodia/av-policy-lab' },
-  { name: 'vit-from-scratch', desc: 'A Vision Transformer built from scratch', meta: 'Python', href: 'https://github.com/parvpatodia/vit-from-scratch' }
-];
-
-const featured = [
-  {
-    name: 'av-policy-lab',
-    period: '2026 – present · MS research, Northeastern',
-    tags: ['nuPlan', 'PyTorch', 'DDPM / DDIM', 'RL', 'A100 / SLURM'],
-    desc: 'Do diffusion planners beat a capacity-matched deterministic planner in nuPlan closed-loop, and does the gap grow where scenes are interaction-critical? A pre-registered 2×2 (head × goal type, 3 seeds, 800 scenarios, two traffic modes) says no, and the write-up explains why: under standard imitation the diffusion policy collapses to a near-deterministic point estimate, and the standard closed-loop metrics are heavily saturated. The follow-up locates the real bottleneck: a 6-mode policy already contains better maneuvers than the deterministic head, but its own mode choice is no better than random, and the gap widens under learned SMART reactive agents. Wayformer-style encoder and DDPM / DDIM heads built from scratch in PyTorch, trained on A100s via SLURM.',
-    metrics: ['best-of-modes beats deterministic: +0.144 ± 0.025 CLS, 3 seeds', 'the policy\'s own mode pick: +0.007, no better than random', 'diffusion collapse: median 0.47 m from deterministic'],
-    href: 'https://github.com/parvpatodia/av-policy-lab',
-    paper: 'https://github.com/parvpatodia/av-policy-lab/blob/frontier-upgrade/docs/frontier/PAPER.md'
-  },
-  {
-    name: 'Laksh.ai',
-    period: '2025 – present',
-    tags: ['MediaPipe', 'ChromaDB', 'Gemini 2.5 Flash', 'FastAPI', 'React'],
-    desc: 'Upload a jump-shot video and get a scout report. MediaPipe Pose tracks the shooter in 3D, a physics pipeline turns the motion into 8 biomechanical metrics (release velocity, arc, knee and elbow angle, kinetic sync, fluidity, hip rotation, balance), ChromaDB finds the nearest of about 500 active NBA player profiles (8D vectors derived from box-score stats) by cosine similarity, and Gemini 2.5 Flash writes the report and three drills. Presented at the YC × Google DeepMind hackathon; won a prize at the AI Prototype to Product hackathon.',
-    metrics: ['8D kinematic fingerprint from 3D pose', 'nearest match among ~500 NBA profiles', 'FastAPI + React app, Dockerized'],
-    href: 'https://github.com/parvpatodia/Laksh_AI'
-  },
-  {
-    name: 'Vision Transformer from scratch',
-    period: '2025 – 2026',
-    tags: ['PyTorch', 'Transformers', 'CIFAR-10', 'LEVIR-CD'],
-    desc: 'Patch embedding, multi-head self-attention, and transformer blocks written by hand, no pretrained weights. On CIFAR-10, 12 ablations at a matched ~1.21M parameters show which parts carry the model: removing residual connections costs 30.6 points, Post-Norm adds 2.4. On LEVIR-CD change detection, a Siamese ViT, U-Net, and Swin share one training pipeline. The CNN wins, which fits the idea that local inductive bias still matters on high-resolution, imbalanced masks.',
-    metrics: ['no residuals: 78.3% → 47.6% on CIFAR-10', 'LEVIR-CD F1: U-Net 0.884 · Swin 0.861 · ViT 0.824', 'best epoch by validation F1, from the logs'],
-    href: 'https://github.com/parvpatodia/vit-from-scratch'
-  },
-  {
-    name: 'Achilles tendon load',
-    period: '2026',
-    tags: ['Python', 'OpenSim', 'Biomechanics', 'CI'],
-    desc: 'A feasibility study: can a cheap insole-style signal recover the load inside the Achilles tendon, the quantity that drives injury? Tendon force (ankle moment over moment arm), stress, and strain are computed on two open BMClab datasets and cross-checked against OpenSim, which agrees within about 16%; a full OpenSim pipeline (scale, IK, inverse dynamics) runs on a second walking dataset. Models then predict the whole force curve from six wearable-style inputs, scored with 5-fold cross-validation that holds out whole people.',
-    metrics: ['73 people, 839 walking + running step-cycles', 'R² 0.98 vs a 0.91 no-skill floor (0.94 loaded phase)', 'linear model recommended: 7.5% peak-force error'],
-    href: 'https://github.com/parvpatodia/Achilles-Tendon-Load-using-OpenSim'
-  }
-];
-
-const more = [
-  { name: 'career-ops', tags: ['Claude Code', 'Node.js', 'Go'], desc: 'An AI-powered job-search and application system on Claude Code: 14 skill modes, a Go dashboard, automated PDF generation, batch processing.', href: 'https://github.com/parvpatodia/career-ops' },
-  { name: 'Feynman-Loop', tags: ['Python', 'MCP', 'CLI', 'Web UI'], desc: 'An open-source Model Context Protocol connector, wired into Claude, Cursor, and ChatGPT, that asks you to explain what you just learned. It grounds the check in your own sources, scores the explanation against verified evidence instead of letting you grade yourself, and resurfaces what you do not know yet. Local-first, no telemetry.', href: 'https://github.com/parvpatodia/Feynman-Loop' },
-  { name: 'Trace', tags: ['Multi-LLM', 'Agents'], desc: 'A multi-LLM newsletter agent that infers what you are curious about and assembles a personalized newsletter around those interests.', href: 'https://github.com/parvpatodia/Trace' },
-  { name: 'TaskRoute', tags: ['Python', 'FastAPI', 'Multi-Agent'], desc: 'A FastAPI routing service that scores provider offerings (LLM APIs and compute services) on cost, latency, quality, reliability, and switching cost, then ranks them against a task\'s objective and budget.', href: 'https://github.com/parvpatodia/TaskRoute' },
-  { name: 'MediTrack', tags: ['FastAPI', 'React', 'LVMM'], desc: 'Healthcare-equipment tracking using visual-memory AI for semantic search over surveillance footage. Memories.ai Hackathon.', href: 'https://github.com/parvpatodia/MediTrack' },
-  { name: 'CRPO', tags: ['Python', 'Groq', 'Llama 3.1'], desc: 'Contrastive Reasoning Prompt Optimization: prompts robust across math, reasoning, fact verification, and code generation.', href: 'https://github.com/parvpatodia/CRPO-Cross-Domain-Optimization' }
-];
-
-const experience = [
-  { role: 'Founder', org: 'Physical Hardware Intelligence (Φ)', loc: 'San Jose, CA', when: 'Jun 2026 – present', note: 'One of four founders of Φ, the robotics student group at Northeastern Silicon Valley (faculty sponsor Prof. Ilmi Yoon): an open LeRobot pipeline for the SO-ARM101 arm, from teleoperated demos to trained policies. My track is VLAs and RL. I fine-tuned π0 / π0.5 and SmolVLA on HPC, built an approximate MuJoCo replica of the SO-101, and used PPO to raise π0.5 lift success in simulation from 10/128 to 61/128 (a residual SAC policy reached 113/128). Wrote the group\'s SmolVLA explainer.', href: 'https://github.com/physical-hardware-intelligence/phi' },
-  { role: 'Career Peer Advisor', org: 'Northeastern University', loc: 'San Jose, CA', when: 'Aug 2026 – present', note: 'Advise graduate students on resumes, cover letters, LinkedIn profiles, and interview preparation, specializing in Research and Data Analytics. Trained in advising technique and professional ethics by the Career Development & Experiential Learning team.' },
-  { role: 'Graduate Teaching Assistant, Foundations of AI', org: 'Northeastern University', loc: 'San Jose, CA', when: 'Jan 2026 – Apr 2026', note: 'Led weekly office hours for 30+ students on model reasoning, debugging, and ML evaluation; designed assignments on dataset selection, model architecture, and result interpretation.' },
-  { role: 'Senior Officer, Site Reliability Engineering', org: 'United Overseas Bank', loc: 'Singapore', when: 'Jul 2024 – Jun 2025', note: 'Monitored production banking infrastructure with GENEOS, improving incident visibility by 30%; partnered with DevOps to run scalability checks across AWS and VMware under peak load.' },
-  { role: 'Autonomous Vehicle Test Engineer', org: 'Venti Technologies', loc: 'Singapore', when: 'Jun 2023 – Aug 2023', note: 'Tested autonomous prime movers at a Singapore port: lane detection, curb detection, and path-change validation using RViz simulation and LiDAR analysis. Designed 15+ edge-case scenarios that, with the engineering team, surfaced 4 safety-critical perception defects, and cut testing cycle time by 15%.' }
-];
-
-const education = [
-  { school: 'Northeastern University', degree: 'M.S. in Artificial Intelligence', loc: 'San Jose, CA', when: 'Sep 2025 – May 2027', note: 'GPA 3.92, Khoury College of Computer Sciences. Graduate Teaching Assistant for Foundations of AI. Fall 2026: Computational Robotics (MuSHR, ROS) and the AI Capstone, where I am working on RL fine-tuning of VLA policies.' },
-  { school: 'Nanyang Technological University', degree: 'B.E. Mechanical Engineering · Minor in Computing & Data Analysis', loc: 'Singapore', when: 'Aug 2020 – May 2024', note: 'Final-year project on drivetrain condition monitoring earned a Final Year Project Research Award.' }
-];
-
-const skills = [
-  { k: 'Languages', v: 'Python, C++, JavaScript / TypeScript, SQL, MATLAB' },
-  { k: 'ML / DL', v: 'PyTorch, Transformers, diffusion models (DDPM / DDIM), scikit-learn, NumPy, OpenCV, MediaPipe' },
-  { k: 'Robot learning', v: 'LeRobot, ACT, Diffusion Policy, SmolVLA, π0 / π0.5, imitation learning, RL (PPO, SAC)' },
-  { k: 'Simulation', v: 'MuJoCo, nuPlan, OpenSim, ROS / RViz' },
-  { k: 'Systems / infra', v: 'SLURM / HPC (A100), Hugging Face, Docker, AWS, GCP, Git, FastAPI, React' },
-  { k: 'Domains', v: 'robot learning, motion planning, perception, pose estimation, biomechanics, LLM agents' }
+// Server-rendered fallback; the client refreshes it live from the GitHub API.
+const feedFallback = [
+  { name: 'av-policy-lab', line: 'Controlled study of when diffusion planners beat deterministic ones on nuPlan', meta: 'Python', href: 'https://github.com/parvpatodia/av-policy-lab' },
+  { name: 'Feynman-Loop', line: 'Explain-it-back as an MCP connector', meta: 'Python', href: 'https://github.com/parvpatodia/Feynman-Loop' },
+  { name: 'career-ops-v2', line: 'Autonomous job application system with a verify-or-abstain submission gate', meta: 'TypeScript', href: 'https://github.com/parvpatodia/career-ops-v2' }
 ];
 ---
 
-<V2Layout title="Work | Parv Patodia" nav="work" description="Research, projects, experience, and education of Parv Patodia: closed-loop driving policy, a from-scratch Vision Transformer, and shipped ML systems.">
-  <main class="wrap page">
-    <header class="page-head reveal">
-      <p class="eyebrow">01 / work</p>
-      <h1>Research, projects,<br />and shipped systems.</h1>
-    </header>
+<Base title="Work | Parv Patodia" nav="work" description="Projects, experience, education, and writing of Parv Patodia: diffusion planners on nuPlan, VLA and RL policies for the SO-101, and shipped ML systems.">
+  <main class="page">
+    <div class="col">
+      <h1 class="title">Work</h1>
+      <p class="lead soft" style="margin-top: 0.5rem;">Research, projects, and the jobs that taught me to care about the rare failure.</p>
 
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">// recently shipped</p>
-    <ul id="ship-feed" class="ship-feed reveal" data-gh="parvpatodia" style="margin-bottom: 4rem;">
-      {shipFallback.map((r) => (
-        <li class="ship-item">
-          <a href={r.href} target="_blank" rel="noopener noreferrer" class="ship-name">{r.name}</a>
-          <span class="ship-desc">{r.desc}</span>
-          <span class="ship-meta">{r.meta}</span>
-        </li>
-      ))}
-    </ul>
+      <section>
+        <h2 class="label">projects</h2>
+        <ul class="rows">
+          {projects.map((p) => (
+            <li>
+              <a class="row" href={`/work/${p.slug}`}>
+                <span class="r-name">{p.name}</span>
+                <span class="r-meta">{p.category} &middot; {p.year} &rarr;</span>
+                <span class="r-line">{p.line}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">featured</p>
-    <div class="grid-2" style="margin-bottom: 4rem;">
-      {featured.map((p) => (
-        <article class="card reveal">
-          <h3>{p.name}</h3>
-          <p style="color: var(--text-3); font-family: var(--font-mono); font-size: var(--fs-xs); margin-bottom: 0.5rem;">{p.period}</p>
-          <div class="tag-row">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
-          <p style="color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6;">{p.desc}</p>
-          <ul class="card-metrics">{p.metrics.map((m) => <li>{m}</li>)}</ul>
-          <p style="margin-top: 0.9rem; display: flex; gap: 1.25rem; flex-wrap: wrap;">
-            <a href={p.href} target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs);">view on github &rarr;</a>
-            {p.paper && <a href={p.paper} target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs);">read the write-up &rarr;</a>}
-          </p>
-        </article>
-      ))}
+      <section>
+        <h2 class="label">more</h2>
+        <ul class="rows">
+          {more.map((m) => (
+            <li>
+              <a class="row" href={m.href} target="_blank" rel="noopener noreferrer">
+                <span class="r-name">{m.name}</span>
+                <span class="r-meta">&#8599;</span>
+                <span class="r-line">{m.line}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="label">experience</h2>
+        <ul class="rows">
+          {experience.map((e) => (
+            <li class="item">
+              <div class="item-top">
+                <span class="r-name">{e.href ? <a href={e.href}>{e.role}, {e.org}</a> : <>{e.role}, {e.org}</>}</span>
+                <span class="r-meta">{e.when}</span>
+              </div>
+              <p class="r-line" style="margin-top: 0.2rem;">{e.note}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="label">leadership</h2>
+        <ul class="rows">
+          {leadership.map((l) => (
+            <li class="item">
+              <div class="item-top">
+                <span class="r-name">{l.role}, {l.org}</span>
+                <span class="r-meta">{l.when}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="label">education</h2>
+        <ul class="rows">
+          {education.map((e) => (
+            <li class="item">
+              <div class="item-top">
+                <span class="r-name">{e.school}</span>
+                <span class="r-meta">{e.when}</span>
+              </div>
+              <p class="r-line" style="margin-top: 0.2rem;">{e.degree}. {e.note}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="label">writing</h2>
+        <ul class="rows">
+          {writing.map((w) => (
+            <li>
+              <a class="row" href={w.href} target="_blank" rel="noopener noreferrer">
+                <span class="r-name">{w.title}</span>
+                <span class="r-meta">&#8599;</span>
+                <span class="r-line">{w.meta}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="label">stack</h2>
+        <dl class="kv">
+          {stack.map((s) => (<><dt>{s.k}</dt><dd class="soft">{s.v}</dd></>))}
+        </dl>
+      </section>
+
+      <section>
+        <h2 class="label">recently pushed on github</h2>
+        <ul id="feed" class="rows feed">
+          {feedFallback.map((r) => (
+            <li>
+              <a class="row" href={r.href} target="_blank" rel="noopener noreferrer">
+                <span class="r-name">{r.name}</span>
+                <span class="r-meta">{r.meta}</span>
+                <span class="r-line">{r.line}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
-
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">more</p>
-    <div class="grid-2" style="margin-bottom: 4rem;">
-      {more.map((p) => (
-        <article class="card reveal">
-          <h3 style="font-size: var(--fs-base);">{p.name}</h3>
-          <div class="tag-row">{p.tags.map((t) => <span class="tag">{t}</span>)}</div>
-          <p style="color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55;">{p.desc}</p>
-          <p style="margin-top: 0.8rem;"><a href={p.href} target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs);">github &rarr;</a></p>
-        </article>
-      ))}
-    </div>
-
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">experience</p>
-    <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 4rem;">
-      {experience.map((e) => (
-        <article class="card reveal">
-          <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-            <h3 style="font-size: var(--fs-base);">{e.role}</h3>
-            <span style="color: var(--text-3); font-family: var(--font-mono); font-size: var(--fs-xs);">{e.when}</span>
-          </div>
-          <p style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs); margin: 0.2rem 0 0.6rem;">{e.org} &middot; {e.loc}</p>
-          <p style="color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55;">{e.note}</p>
-          {e.href && <p style="margin-top: 0.8rem;"><a href={e.href} target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs);">github &rarr;</a></p>}
-        </article>
-      ))}
-    </div>
-
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">education</p>
-    <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 4rem;">
-      {education.map((e) => (
-        <article class="card reveal">
-          <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-            <h3 style="font-size: var(--fs-base);">{e.school}</h3>
-            <span style="color: var(--text-3); font-family: var(--font-mono); font-size: var(--fs-xs);">{e.when}</span>
-          </div>
-          <p style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs); margin: 0.2rem 0 0.6rem;">{e.degree} &middot; {e.loc}</p>
-          <p style="color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55;">{e.note}</p>
-        </article>
-      ))}
-    </div>
-
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">research</p>
-    <article class="card reveal" style="margin-bottom: 1rem;">
-      <h3 style="font-size: var(--fs-base);">When Multimodality Doesn't Help: A Diagnostic of Diffusion Planners on nuPlan Closed-Loop</h3>
-      <p style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs); margin: 0.2rem 0 0.6rem;">Northeastern &middot; MS research write-up &middot; 2026 &middot; not peer-reviewed</p>
-      <p style="color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6;">Diffusion planners are justified by multimodality, so their advantage should grow at decision points. Tested directly, it does not, and the write-up isolates why. A positive control shows the same head learns two modes when the data has two, so the collapse comes from single-future imitation, not the architecture. A winner-take-all fix widens the prediction without splitting it. Every standard nuPlan closed-loop metric is saturated, yet the null holds with the ceiling removed. Follows Dauner et al., <em>Parting with Misconceptions</em> (CoRL 2023).</p>
-      <p style="margin-top: 0.9rem;"><a href="https://github.com/parvpatodia/av-policy-lab/blob/frontier-upgrade/docs/frontier/PAPER.md" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs);">read the write-up &rarr;</a></p>
-    </article>
-    <article class="card reveal" style="margin-bottom: 4rem;">
-      <h3 style="font-size: var(--fs-base);">Next generation e-drivetrain for automated mobile robot, part I: condition monitoring</h3>
-      <p style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs); margin: 0.2rem 0 0.6rem;">NTU Singapore &middot; Final Year Project, DR-NTU &middot; 2024 &middot; FYP Research Award</p>
-      <p style="color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6;">Condition monitoring of electric drivetrains for autonomous mobile robots, using MATLAB and neural-network models to predict drivetrain performance parameters from sensor data. The study quantified how training-data volume affects prediction accuracy and demonstrated the viability of real-time, multi-parameter drivetrain monitoring.</p>
-      <p style="margin-top: 0.9rem;"><a href="https://hdl.handle.net/10356/177667" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-xs);">NTU digital repository &rarr;</a></p>
-    </article>
-
-    <p class="eyebrow reveal" style="margin-bottom: 1.25rem;">stack</p>
-    <dl class="skills reveal">
-      {skills.map((s) => (
-        <div class="skill-row">
-          <dt>{s.k}</dt>
-          <dd>{s.v}</dd>
-        </div>
-      ))}
-    </dl>
   </main>
-</V2Layout>
+</Base>
