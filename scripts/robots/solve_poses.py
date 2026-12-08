@@ -142,11 +142,45 @@ def yam_solve(target):
     return dict(zip(names, np.round(best.x, 3))), round(float(best.fun), 4)
 
 
+def gear_phase(R=0.031, d=0.058, teeth=12):
+    """Phase offset (deg) for the side gears in field3d.ts: the one whose outline never enters the
+    centre gear's outline over a turn. Shapes and transforms mirror gearGeom + rotation.y in three.js."""
+    TAU = 2 * math.pi
+    n = teeth * 4
+    pts = []
+    for i in range(n):
+        a0, a1 = i / n * TAU, (i + 1) / n * TAU
+        r0 = R if i % 4 in (1, 2) else R * 0.82
+        r1 = R if (i + 1) % 4 in (1, 2) else R * 0.82
+        for u in np.linspace(0, 1, 6, endpoint=False):
+            a, r = a0 + (a1 - a0) * u, r0 + (r1 - r0) * u
+            pts.append((math.cos(a) * r, math.sin(a) * r))
+    O = np.array(pts)
+
+    def world(phi, cx):  # rotateX(-pi/2) sends shape y to world -z, then rotation.y = phi
+        x, z = O[:, 0], -O[:, 1]
+        return np.c_[x * math.cos(phi) + z * math.sin(phi) + cx, -x * math.sin(phi) + z * math.cos(phi)]
+
+    def inside(poly, p):
+        x, y = p[:, :1], p[:, 1:]
+        x1, y1, x2, y2 = poly[None, :, 0], poly[None, :, 1], np.roll(poly[:, 0], -1)[None], np.roll(poly[:, 1], -1)[None]
+        return (((y1 > y) != (y2 > y)) & (x < (x2 - x1) * (y - y1) / (y2 - y1 + 1e-15) + x1)).sum(1) % 2 == 1
+
+    def worst(off):
+        return max(inside(world(s, 0), world(-s + off, side * d)).mean()
+                   for s in np.radians(np.arange(0, 30, 1.5)) for side in (-1, 1))
+    scores = [(worst(math.radians(o)), o) for o in np.arange(0, 30, 0.5)]
+    best = min(w for w, _ in scores)
+    window = [o for w, o in scores if w == best]
+    return best, float(np.mean(window))  # centre of the clean window, for the most clearance
+
+
 if __name__ == '__main__':
     with np.errstate(all='ignore'):
         print('SO-101, tip targets in base frame (m, Z up)')
         for t, dn in [((0.22, 0, 0.08), True), ((0.22, 0, 0.015), True), ((0.21, 0, 0.15), False)]:
             print(' ', t, so101_solve(np.array(t), dn))
         print('YAM, fingertip targets in base frame (m, Z up)')
-        for t in [(0.28, 0, 0.06), (0.28, 0, 0.012), (0.28, 0, 0.14), (0.243, 0, 0.13), (0.243, 0, 0.022)]:
+        for t in [(0.28, 0, 0.06), (0.28, 0, 0.012), (0.28, 0, 0.14), (0.247, 0, 0.13), (0.247, 0, 0.022)]:
             print(' ', t, yam_solve(np.array(t)))
+        print('gear phase (overlap fraction, deg) at 5.8 cm:', gear_phase())
