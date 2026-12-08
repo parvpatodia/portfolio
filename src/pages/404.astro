@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import { projects } from '../data/projects';
+---
+
+<Base title="Not found | Parv Patodia" noindex description="This page does not exist on Parv Patodia's site.">
+  <main class="page">
+    <div class="col">
+      <h1 class="title">Nothing at this address.</h1>
+      <p class="lead soft" style="margin-top: 0.5rem;">The page may have moved. These are the projects that live here:</p>
+
+      <section>
+        <ul class="rows">
+          {projects.map((p) => (
+            <li>
+              <a class="row" href={`/work/${p.slug}`}>
+                <span class="r-name">{p.name}</span>
+                <span class="r-meta">{p.category} &middot; {p.year} &rarr;</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="meta" style="margin-top: 1.2rem;"><a href="/">Back home &rarr;</a></p>
+      </section>
+    </div>
+  </main>
+</Base>

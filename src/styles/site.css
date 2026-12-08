@@ -118,7 +118,7 @@ section + section { margin-top: 4rem; }
 /* lists: "name · year →" rows, no cards */
 .rows { list-style: none; border-top: 1px solid var(--rule); }
 .rows > li { border-bottom: 1px solid var(--rule); }
-.rows a.row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 0.85rem 0; text-decoration: none; }
+.rows a.row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.25rem 1rem; padding: 0.85rem 0; text-decoration: none; }
 .rows a.row:hover .r-name, .rows a.row.hi .r-name { text-decoration: underline; text-decoration-color: var(--accent); }
 .r-name { font-weight: 500; }
 .r-meta { color: var(--ink-3); font-size: var(--fs-s); text-align: right; white-space: nowrap; }

@@ -7,16 +7,19 @@ interface Props {
   description?: string;
   nav?: string;
   back?: { href: string; label: string };
+  noindex?: boolean;
 }
 const {
   title,
   description = 'Parv Patodia, MS AI at Northeastern (Silicon Valley). Robot learning and planning: diffusion planners on nuPlan, VLA and RL policies for the SO-101 arm. Joining RAI Institute as a robotic manipulation intern in January 2027.',
   nav = '',
-  back
+  back,
+  noindex = false
 } = Astro.props;
 
 const siteUrl = 'https://parvpatodia.vercel.app';
-const canonicalURL = new URL(Astro.url.pathname, siteUrl).href;
+// WHY: internal links and the sitemap use no trailing slash; Vercel redirects /x/ to /x (vercel.json).
+const canonicalURL = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), siteUrl).href;
 const ogImage = `${siteUrl}/og-image.png`;
 const linkedin = 'https://www.linkedin.com/in/parvpatodia-ai-silicon-valley';
 
@@ -60,7 +63,7 @@ const personSchema = {
   <meta name="author" content="Parv Patodia" />
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)" />
-  <link rel="canonical" href={canonicalURL} />
+  {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonicalURL} />}
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

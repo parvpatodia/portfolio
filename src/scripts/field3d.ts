@@ -80,7 +80,8 @@ class Rig {
 }
 
 // ── exhibits ──
-interface Ex { group: THREE.Group; update(t: number): void; anchor: THREE.Vector3; dim?: number }
+// clear: flat parts on the ground (group-local x, z, radius) where grass must not poke through
+interface Ex { group: THREE.Group; update(t: number): void; anchor: THREE.Vector3; dim?: number; recolor?: () => void; clear?: Array<[number, number, number]>; sway?: number; view?: number }
 
 // World position of a point fixed in a body frame, expressed in `space`.
 function tipIn(space: THREE.Object3D, marker: THREE.Object3D, out: THREE.Vector3) {
@@ -95,7 +96,8 @@ async function so101Pair(): Promise<Ex> {
   const src = await load('/robots/so101.glb');
   const group = new THREE.Group();
   const cubeMat = new THREE.MeshStandardMaterial({ color: css('--accent', '#c97a06'), roughness: 0.5 });
-  const R = { shoulder_pan: 0, shoulder_lift: -1.6, elbow_flex: 1.2, wrist_flex: 0.2, wrist_roll: 0, gripper: 0.05 };
+  // rest: folded like LeRobot's rest pose (FK: tip 20.5 cm out, 4.6 cm up, pointing 45 deg down)
+  const R = { shoulder_pan: 0, shoulder_lift: -1.65, elbow_flex: 1.55, wrist_flex: 0.8, wrist_roll: 0, gripper: 0.05 };
   const pre = { shoulder_lift: -0.152, elbow_flex: 0.137, wrist_flex: 1.503 }; // tip 22 cm out, 8 cm up
   const grasp = { shoulder_lift: -0.046, elbow_flex: 0.513, wrist_flex: 1.023 }; // tip at cube centre
   const lift = { shoulder_lift: -0.539, elbow_flex: 0.029, wrist_flex: 1.65 }; // tip 15 cm up
@@ -147,7 +149,9 @@ async function so101Pair(): Promise<Ex> {
           a.cube.quaternion.copy(group.getWorldQuaternion(gq).invert().multiply(a.tip.getWorldQuaternion(tq))).multiply(a.q0);
         } else { a.cube.position.copy(a.rest); a.cube.quaternion.identity(); }
       });
-    }
+    },
+    recolor() { cubeMat.color.set(css('--accent', '#c97a06')); delete cubeMat.userData.base; },
+    clear: arms.map((a) => [a.rest.x, a.rest.z, 0.03] as [number, number, number])
   };
 }
 
@@ -180,7 +184,11 @@ async function yamPair(): Promise<Ex> {
   centre.position.set(0, 0.008, 0);
   const R = { joint1: 0, joint2: 0, joint3: 0, joint4: 0, joint5: 0, joint6: 0, joint7: 0, joint8: 0 };
   const pick = { pre: { joint2: 1.63, joint3: 1.133, joint4: -1.073 }, at: { joint2: 1.696, joint3: 1.002, joint4: -0.876 }, up: { joint2: 1.603, joint3: 1.425, joint4: -1.394 } }; // 28 cm out
-  const place = { up: { joint2: 1.461, joint3: 1.249, joint4: -1.359 }, at: { joint2: 1.541, joint3: 0.883, joint4: -0.911 } }; // 24.3 cm out: meshes with the centre gear
+  // WHY: 24.7 cm out puts the gear centres 5.8 cm apart (1.87 R), so the teeth interleave ~4 mm;
+  // at 6.2 cm (2 R) they only touched tip to tip. MESH is the phase with zero overlap at every
+  // spin angle (scripts/robots/solve_poses.py gear_phase).
+  const place = { up: { joint2: 1.474, joint3: 1.261, joint4: -1.356 }, at: { joint2: 1.557, joint3: 0.898, joint4: -0.911 } };
+  const MESH = (22.5 * Math.PI) / 180;
   const OPEN = -0.04, HOLD = -0.026;
   const f = (v: number) => ({ joint7: v, joint8: v });
   const keys = (pan: number): Key[] => [
@@ -222,8 +230,13 @@ async function yamPair(): Promise<Ex> {
       arms.forEach((a) => {
         const pl = P - a.off; // < 0: this arm has not started its pick yet
         a.r.pose(track(a.k, pl < 0 ? pl + 1 : pl));
-        if (P > 0.92) a.gear.position.lerpVectors(a.to, a.from, smooth((P - 0.92) / 0.08));
-        else if (pl > 0.16 && pl < 0.39) { tipIn(group, a.tip, wp); a.gear.position.set(wp.x, wp.y - GH / 2, wp.z); }
+        // reset: the seated gear shrinks away and a fresh one grows at the pick spot (no sliding back)
+        a.gear.scale.setScalar(1);
+        if (P > 0.92) {
+          const u = (P - 0.92) / 0.08;
+          a.gear.position.copy(u < 0.5 ? a.to : a.from);
+          a.gear.scale.setScalar(Math.max(0.001, smooth(Math.abs(1 - 2 * u))));
+        } else if (pl > 0.16 && pl < 0.39) { tipIn(group, a.tip, wp); a.gear.position.set(wp.x, wp.y - GH / 2, wp.z); }
         else if (pl >= 0.39) a.gear.position.copy(a.to);
         else a.gear.position.copy(a.from);
       });
@@ -232,8 +245,10 @@ async function yamPair(): Promise<Ex> {
       // reset at P = 0.92 does not visibly snap the centre gear.
       if (P > 0.6 && P < 0.92) spin = smooth(clamp((P - 0.6) / 0.06, 0, 1)) * (P - 0.6) * (Math.PI / 0.32);
       centre.rotation.y = spin;
-      arms.forEach((a) => { a.gear.rotation.y = -spin + Math.PI / TEETH; });
-    }
+      arms.forEach((a) => { a.gear.rotation.y = -spin + MESH; });
+    },
+    recolor() { gearMat.color.set(css('--accent', '#c97a06')); delete gearMat.userData.base; },
+    clear: [[-0.07, 0, 0.055], [0, 0, 0.055], [0.07, 0, 0.055], ...arms.map((a) => [a.from.x, a.from.z, 0.04] as [number, number, number])]
   };
 }
 
@@ -289,6 +304,10 @@ function car(): Ex {
   const ex: Ex = {
     group: outer,
     anchor: new THREE.Vector3(0, 0, 0.8),
+    // WHY: a figure sways through the rear three-quarter view instead of spinning: a full turn has
+    // to fit the 11 m footprint of car + paths, which leaves the car a fifth of the frame wide.
+    sway: 0.3,
+    view: -0.55, // paths fan away from the viewer, into the scene
     update(t) {
       const T = 8, cyc = Math.floor(t / T), p = (t % T) / T;
       const den = smooth(clamp(p / 0.32, 0, 1));
@@ -310,7 +329,11 @@ function car(): Ex {
         pos.needsUpdate = true;
       });
       dp.needsUpdate = true;
-      dotMat.opacity = k;
+      dotMat.opacity = fade * k; // endpoints fade with their lines
+    },
+    recolor() {
+      lineMat.color.set(css('--ink-2', '#57544d')); dotMat.color.set(css('--ink-2', '#57544d'));
+      detMat.color.set(css('--accent', '#c97a06'));
     }
   };
   return ex;
@@ -320,7 +343,8 @@ function car(): Ex {
 function grassColor() { return new THREE.Color(css('--ink-3', '#6e6a62')).lerp(new THREE.Color(css('--paper', '#f5f3ee')), 0.35); }
 
 // ── ground: shadow catcher + grass tufts + lidar stipple ──
-function ground(span: number, density = 1) {
+// round: a disc instead of a strip, for a figure whose ground turns with the exhibit
+function ground(span: number, density = 1, round = false) {
   const g = new THREE.Group();
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(span * 3, span * 3), new THREE.ShadowMaterial({ opacity: 0.13 }));
   plane.rotation.x = -Math.PI / 2; plane.receiveShadow = true; g.add(plane);
@@ -329,23 +353,36 @@ function ground(span: number, density = 1) {
   const grassMat = new THREE.MeshLambertMaterial({ color: grassColor() });
   const grass = new THREE.InstancedMesh(blade, grassMat, n);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
+  const at: number[] = [];
   let k = 0;
   for (let i = 0; i < n * 3 && k < n; i++) {
-    const x = (hash(i, 1) - 0.5) * span, z = (hash(i, 2) - 0.5) * span * 0.55;
-    const r = Math.hypot(x / (span * 0.5), z / (span * 0.27));
+    const x = (hash(i, 1) - 0.5) * span, z = (hash(i, 2) - 0.5) * span * (round ? 1 : 0.55);
+    const r = Math.hypot(x / (span * 0.5), z / (span * (round ? 0.5 : 0.27)));
     if (r > 1 || hash(i, 3) > 1 - r * 0.9) continue;
     e.set((hash(i, 4) - 0.5) * 0.5, hash(i, 5) * TAU, (hash(i, 6) - 0.5) * 0.5);
     q.setFromEuler(e); const sc = 0.5 + hash(i, 7) * 1.1; s.set(sc, sc, sc); p.set(x, 0, z);
+    at.push(x, z);
     grass.setMatrixAt(k++, m.compose(p, q, s));
   }
   grass.count = k; grass.castShadow = false; g.add(grass);
   const ns = Math.round(900 * density);
   const pts = new Float32Array(ns * 3);
-  for (let i = 0; i < ns; i++) { pts[i * 3] = (hash(i, 8) - 0.5) * span * 1.2; pts[i * 3 + 1] = 0.002; pts[i * 3 + 2] = (hash(i, 9) - 0.5) * span * 0.7; }
+  for (let i = 0; i < ns; i++) { pts[i * 3] = (hash(i, 8) - 0.5) * span * 1.2; pts[i * 3 + 1] = 0.002; pts[i * 3 + 2] = (hash(i, 9) - 0.5) * span * (round ? 1.2 : 0.7); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pts, 3));
   const stipMat = new THREE.PointsMaterial({ color: css('--ink-3', '#6e6a62'), size: 1.4, sizeAttenuation: false, transparent: true, opacity: 0.35 });
   g.add(new THREE.Points(pg, stipMat));
-  return { g, recolor() { grassMat.color.copy(grassColor()); stipMat.color.set(css('--ink-3', '#6e6a62')); } };
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  return {
+    g,
+    recolor() { grassMat.color.copy(grassColor()); stipMat.color.set(css('--ink-3', '#6e6a62')); },
+    // hide blades inside circles given in ground coordinates [x, z, r]
+    clear(spots: Array<[number, number, number]>) {
+      for (let j = 0; j < k; j++) {
+        if (spots.some(([cx, cz, cr]) => Math.hypot(at[2 * j] - cx, at[2 * j + 1] - cz) < cr)) grass.setMatrixAt(j, zero);
+      }
+      grass.instanceMatrix.needsUpdate = true;
+    }
+  };
 }
 
 export type Item3D = { id: Exhibit3D; href: string };
@@ -388,7 +425,7 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   const span = opts.mode === 'field' ? ids.length * spacing + 1.2 : 2.6;
   // WHY: on a phone the whole field shrinks into ~360px, so the same blade count reads as static.
   const narrow = opts.mode === 'field' && canvas.getBoundingClientRect().width < 640;
-  const gr = ground(span, narrow ? 0.45 : 1);
+  const gr = ground(span, narrow ? 0.45 : 1, opts.mode === 'figure');
   scene.add(gr.g);
 
   const exs: Array<Ex | null> = ids.map(() => null);
@@ -399,8 +436,9 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
     return s;
   });
 
-  let frameW = 0, frameH = 0, failed = false;
-  let W = 1, H = 1, raf = 0, visible = true, dead = false, dragging = false, spin = 0.35, lastX = 0;
+  // figure framing: the model's box corners at rotation 0, and the turn range it can reach
+  let corners: THREE.Vector3[] = [], frameH = 0, failed = false, sway = 0, user = 0, BASE = -0.5;
+  let W = 1, H = 1, raf = 0, visible = true, dead = false, dragging = false, spin = 0.35, lastX = 0, lastT = -1;
   const t0 = performance.now();
   const target = new THREE.Vector3(0, opts.mode === 'field' ? 0.3 : 0.42, 0);
 
@@ -411,16 +449,35 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
     canvas.style.height = H + 'px';
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
-    // figure: frame the loaded model (a turntable needs its widest footprint); field: fixed slots
-    const needW = opts.mode === 'field' ? ids.length * spacing + (W < 640 ? -0.2 : 0.1) : (frameW ? frameW * 1.18 : 1.7);
-    const needH = opts.mode === 'field' ? 1.05 : (frameH ? frameH * 1.55 : 1.45);
-    if (opts.mode === 'figure' && frameH) target.y = frameH * 0.5;
-    const th = Math.tan((camera.fov * Math.PI) / 360);
-    const d = Math.max(needW / (2 * th * camera.aspect), needH / (2 * th));
     const el = 0.32;
-    camera.position.set(0, target.y + Math.sin(el) * d, Math.cos(el) * d);
-    camera.lookAt(target);
-    camera.updateProjectionMatrix();
+    const place = (d: number) => {
+      camera.position.set(0, target.y + Math.sin(el) * d, Math.cos(el) * d);
+      camera.lookAt(target);
+      camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    };
+    if (opts.mode === 'figure' && corners.length) {
+      // WHY: fit the camera to every pose the model can reach (each sampled turn angle), so it
+      // never clips and never sits small in an over-cautious frame.
+      target.y = frameH * 0.5;
+      const span = sway ? sway * 1.5 : Math.PI;
+      const angles = Array.from({ length: 17 }, (_, j) => (sway ? BASE : 0) + span * (2 * j / 16 - 1));
+      const p = new THREE.Vector3(), M = 0.92;
+      const fits = (d: number) => {
+        place(d);
+        return angles.every((a) => corners.every((c) => {
+          p.copy(c).applyAxisAngle(THREE.Object3D.DEFAULT_UP, a).project(camera);
+          return Math.abs(p.x) <= M && Math.abs(p.y) <= M && p.z < 1;
+        }));
+      };
+      let lo = 0.2, hi = 60;
+      for (let j = 0; j < 22; j++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+      place(hi);
+    } else {
+      const needW = opts.mode === 'field' ? ids.length * spacing + (W < 640 ? -0.2 : 0.1) : 1.7;
+      const needH = opts.mode === 'field' ? 1.05 : 1.45;
+      const th = Math.tan((camera.fov * Math.PI) / 360);
+      place(Math.max(needW / (2 * th * camera.aspect), needH / (2 * th)));
+    }
     layout();
   };
 
@@ -436,7 +493,9 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   const TW = opts.mode === 'field' ? spacing * (narrow ? 0.96 : 0.84) : 1.45, TH = opts.mode === 'field' ? 0.78 : 1.1;
   const normalise = (s: THREE.Group, ex: Ex) => {
     s.scale.setScalar(1); s.rotation.y = 0;
-    ex.update(reduce ? 3.2 : 0);
+    // WHY: size every exhibit at its rest pose (t = 0), also under reduced motion, so the still
+    // frame keeps the same proportions as the animated field.
+    ex.update(0);
     const size = meshBox(ex.group).getSize(new THREE.Vector3());
     // centre on what is drawn in the field (labels sit under the car). A figure turns on a
     // turntable, so it centres on car + paths; otherwise the off-centre paths shrink the car.
@@ -467,21 +526,24 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   };
 
   // Meshes dim here; an exhibit that animates its own line/point opacity (the car) reads ex.dim.
+  const paper = new THREE.Color();
   const applyDim = () => {
     const hi = opts.hot ? opts.hot() : -1;
+    paper.set(css('--paper', '#f5f3ee'));
     slots.forEach((s, i) => {
       const k = hi >= 0 && hi !== i ? 0.3 : 1;
       const ex = exs[i];
       if (ex) ex.dim = k;
+      // WHY: fade toward the paper colour and stay opaque; a transparent robot shows its own
+      // hidden parts through itself (an x-ray look), which reads as a rendering fault.
       s.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
-        const m = mesh.material as THREE.Material;
-        if (Array.isArray(m)) return;
-        m.opacity = k;
-        const tr = k < 1;
-        // WHY: three bakes OPAQUE into the shader; flipping `transparent` needs a recompile.
-        if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+        const m = mesh.material as THREE.MeshStandardMaterial;
+        if (Array.isArray(m) || !m.color) return;
+        if (!m.userData.base) m.userData.base = m.color.clone();
+        m.color.copy(m.userData.base);
+        if (k < 1) m.color.lerp(paper, 0.68);
       });
     });
   };
@@ -489,7 +551,16 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   const frame = () => {
     const t = reduce ? 3.2 : (performance.now() - t0) / 1000;
     exs.forEach((e) => e?.update(t));
-    if (opts.mode === 'figure' && !reduce && !dragging) slots[0].rotation.y += spin * 0.006;
+    // WHY: turn by elapsed time, not per frame, so a 120 Hz screen does not spin twice as fast;
+    // the clamp stops a jump after the tab was hidden.
+    const dt = lastT < 0 ? 0 : clamp(t - lastT, 0, 0.1);
+    lastT = t;
+    if (opts.mode === 'figure' && sway) {
+      // sway around the base view; a drag shifts it within half the sway on either side
+      slots[0].rotation.y = BASE + user + (reduce ? 0 : sway * Math.sin((t * TAU) / 14));
+    } else if (opts.mode === 'figure' && !reduce && !dragging) slots[0].rotation.y += spin * 0.36 * dt;
+    // a figure's ground turns with it, so cleared patches stay under the parts (reads as an orbit)
+    if (opts.mode === 'figure') gr.g.rotation.y = slots[0].rotation.y;
     renderer.render(scene, camera);
   };
   const loop = () => {
@@ -507,12 +578,25 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
       exs[i] = ex;
       slots[i].add(ex.group);
       normalise(slots[i], ex);
+      if (ex.clear) {
+        // WHY: the loop may have turned the ground before the model arrived; put it back to 0 so
+        // world x/z (slot at rotation 0 after normalise) is ground x/z.
+        gr.g.rotation.y = 0;
+        scene.updateMatrixWorld(true);
+        const k = slots[i].scale.x;
+        gr.clear(ex.clear.map(([x, z, r]) => { const w = ex.group.localToWorld(new THREE.Vector3(x, 0, z)); return [w.x, w.z, r * k] as [number, number, number]; }));
+      }
       if (opts.mode === 'figure') {
-        const b = meshBox(slots[i]), size = b.getSize(new THREE.Vector3());
-        frameW = Math.hypot(size.x, size.z); frameH = size.y;
+        // WHY: frame the whole motion, not the rest pose; a lifted arm is ~2x its rest height.
+        const b = new THREE.Box3();
+        for (let tt = 0; tt < 12; tt += 0.4) { ex.update(tt); b.union(meshBox(slots[i])); }
+        ex.update(0);
+        corners = Array.from({ length: 8 }, (_, k) => new THREE.Vector3(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z));
+        frameH = b.max.y;
+        sway = ex.sway ?? 0; BASE = ex.view ?? -0.5;
+        slots[i].rotation.y = BASE;
         fit();
       }
-      if (opts.mode === 'figure') slots[i].rotation.y = -0.5;
       layout();
       kick();
     } catch (err) {
@@ -527,12 +611,17 @@ export function mount3D(canvas: HTMLCanvasElement, ids: Exhibit3D[], opts: {
   io.observe(canvas);
   const onVis = () => { if (!document.hidden) kick(); };
   document.addEventListener('visibilitychange', onVis);
-  const onTheme = () => { gr.recolor(); kick(); };
+  const onTheme = () => { gr.recolor(); exs.forEach((e) => e?.recolor?.()); applyDim(); kick(); if (reduce) frame(); };
   document.addEventListener('themechange', onTheme);
 
   // figure: drag to turn
   const down = (e: PointerEvent) => { if (opts.mode !== 'figure') return; dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); };
-  const move = (e: PointerEvent) => { if (!dragging) return; slots[0].rotation.y += (e.clientX - lastX) * 0.01; lastX = e.clientX; kick(); };
+  const move = (e: PointerEvent) => {
+    if (!dragging) return;
+    const dx = (e.clientX - lastX) * 0.01; lastX = e.clientX;
+    if (sway) user = clamp(user + dx, -sway * 0.5, sway * 0.5); else slots[0].rotation.y += dx;
+    kick(); if (reduce) frame();
+  };
   const up = () => { dragging = false; };
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
